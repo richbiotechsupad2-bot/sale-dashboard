@@ -1000,6 +1000,20 @@ footer{text-align:center;padding:20px;color:var(--muted);font-size:9px;border-to
 .rd-top5-card{overflow:hidden;border:2px solid #fed7aa!important;background:radial-gradient(circle at 100% 0,rgba(251,146,60,.17),transparent 34%),linear-gradient(145deg,#fff,#fff7ed)!important}
 .rd-top5-card:before{background:linear-gradient(90deg,#f59e0b,#f97316,#ec4899)!important}
 .rd-top5{width:100%;border-collapse:separate;border-spacing:0 7px;font-size:12px}.rd-top5 th{padding:9px 10px;color:#fff;background:linear-gradient(135deg,#f97316,#ea580c);font-size:11px;font-weight:950}.rd-top5 th:first-child{border-radius:10px 0 0 10px}.rd-top5 th:last-child{border-radius:0 10px 10px 0}.rd-top5 td{padding:10px;background:rgba(255,255,255,.92);border-top:1px solid #ffedd5;border-bottom:1px solid #ffedd5;font-weight:800;transition:.18s}.rd-top5 td:first-child{border-left:1px solid #ffedd5;border-radius:11px 0 0 11px;text-align:center;font-size:17px}.rd-top5 td:last-child{border-right:1px solid #ffedd5;border-radius:0 11px 11px 0;color:#059669;font-weight:950;text-align:right}.rd-top5 tr:hover td{transform:translateY(-2px);background:#fff7ed;box-shadow:0 8px 18px rgba(234,88,12,.10)}.rd-top5 td:nth-child(3),.rd-top5 td:nth-child(4){text-align:center}.rd-top5-name{color:#9a3412;font-weight:950}.rd-top5-share{display:inline-flex;padding:4px 8px;border-radius:999px;color:#9a3412;background:#ffedd5;font-weight:950}
+/* November Redemption promotion summary */
+#pg-redemption #rd-top5.rd-promo-summary{table-layout:fixed;border-spacing:0 0;border-radius:12px;overflow:hidden;background:#fff}
+#pg-redemption .rd-promo-summary th,#pg-redemption .rd-promo-summary td{font-size:13px;font-weight:700;line-height:1.45;padding:10px 6px;text-align:center}
+#pg-redemption .rd-promo-summary th{background:#ffedd5;color:#9a3412;white-space:nowrap;border-radius:0}
+#pg-redemption .rd-promo-summary td{background:#fff;border:0;border-bottom:1px solid #ffedd5;border-radius:0;transition:none}
+#pg-redemption .rd-promo-summary tr:last-child td{border-bottom:0}
+#pg-redemption .rd-promo-summary tr:hover td{transform:none;box-shadow:none;background:#fffaf5}
+#pg-redemption .rd-promo-summary th:first-child,#pg-redemption .rd-promo-summary td:first-child{width:43%;padding-left:10px;text-align:left}
+#pg-redemption .rd-promo-summary th:nth-child(2){width:12%}
+#pg-redemption .rd-promo-summary th:nth-child(3){width:20%}
+#pg-redemption .rd-promo-summary th:last-child,#pg-redemption .rd-promo-summary td:last-child{width:25%;padding-right:10px;text-align:right;white-space:nowrap}
+#pg-redemption .rd-promo-summary td:last-child{color:#047857}
+#pg-redemption .rd-promo-summary .rd-promo-sku{display:block;color:#9a3412;white-space:nowrap}
+#pg-redemption .rd-promo-summary .rd-promo-title{display:block;margin-top:2px;color:#334155;font-weight:600;overflow-wrap:anywhere}
 #pg-redemption .rd-daily-head{padding:24px 25px;background:radial-gradient(circle at 95% 10%,rgba(255,255,255,.7),transparent 20%),linear-gradient(115deg,#a7f3d0,#99f6e4 48%,#bfdbfe)}
 #pg-redemption .rd-daily-icon{width:52px;height:52px;font-size:26px;border-radius:17px;box-shadow:0 10px 22px rgba(5,150,105,.3);animation:rdPulse 2.4s ease-in-out infinite}
 #pg-redemption .rd-daily-title .ct{font-size:20px;color:#064e3b;text-shadow:0 2px 0 rgba(255,255,255,.7)}
@@ -5615,7 +5629,7 @@ function setRedemptionSummaryLayout(summary){
     rdSalesChartTitle:['ยอดเงินแยกสินค้า × พนักงาน (Stacked)','ยอดขายรายแอดมิน'],
     rdBreakdownTitle:['📈 ยอด Cross Sale แยกตามแบรนด์','📈 จำนวนชิ้นแยกตามโปรโมชัน'],
     rdProductTableTitle:['🏆 Top 5 สินค้าขายดีที่สุด','🏆 ยอดขายแยกตามโปรโมชัน'],
-    rdProductTableSub:['เรียงตามจำนวนชิ้น พร้อมสัดส่วนและยอดขาย','เรียงตามยอดขาย · แสดงจำนวนชิ้นและออเดอร์'],
+    rdProductTableSub:['เรียงตามจำนวนชิ้น พร้อมสัดส่วนและยอดขาย','เรียงตามยอดขาย (บาท)'],
     rdAdminTableHeading:['📋 ตารางจำนวนชิ้นแยกสินค้า','📋 ผลงานรายแอดมิน'],
     rdAdminTableTitle:['จำนวนชิ้นที่แลกซื้อ แยกพนักงาน × สินค้า','ยอดขายและออเดอร์รายแอดมิน'],
     rdAdminTableSub:['สีเข้ม = จำนวนมาก · เทา = ไม่มี','ยอดเฉลี่ยต่อบิลตามรายงานต้นทาง']
@@ -5624,6 +5638,7 @@ function setRedemptionSummaryLayout(summary){
     document.getElementById(id).textContent=labels[Number(summary)];
   }
   document.getElementById('rdBrandFilter').parentElement.style.display=summary?'none':'';
+  document.getElementById('rd-top5').classList.toggle('rd-promo-summary',summary);
   for(const id of ['rd-daily-heading','rd-daily-section']){
     document.getElementById(id).style.display=summary?'none':'';
   }
@@ -5670,7 +5685,7 @@ function renderRedemptionNovemberSummary(){
   mkChart('rdBrandCross',{type:'bar',data:{labels:selectedProducts.map(row=>row.product),datasets:[{
     label:'จำนวนชิ้น',data:selectedProducts.map(row=>row.units),backgroundColor:selectedProducts.map(row=>['#3b82f6','#ef4444','#8b5cf6','#f59e0b','#10b981'][products.indexOf(row)]+'dd'),borderRadius:9
   }]},options:chartOptions});
-  document.getElementById('rd-top5').innerHTML=`<thead><tr><th>โปรโมชัน</th><th>สินค้า</th><th>ชิ้น</th><th>ออเดอร์</th><th>ยอดขาย (บาท)</th></tr></thead><tbody>${selectedProducts.map(row=>`<tr><td class="rd-top5-name">${row.sku} · ${row.label}</td><td>${row.product}</td><td>${fmtN(row.units)}</td><td>${fmtN(row.orders)}</td><td>${fmtN(row.revenue)}</td></tr>`).join('')}</tbody>`;
+  document.getElementById('rd-top5').innerHTML=`<thead><tr><th>โปรโมชัน</th><th>ชิ้น</th><th>ออเดอร์</th><th>ยอดขาย</th></tr></thead><tbody>${selectedProducts.map(row=>`<tr><td><span class="rd-promo-sku">${row.sku}</span><span class="rd-promo-title">${row.label}</span></td><td>${fmtN(row.units)}</td><td>${fmtN(row.orders)}</td><td>${fmtB(row.revenue)}</td></tr>`).join('')}</tbody>`;
   document.getElementById('rd-tbl').innerHTML=`<thead><tr><th>แอดมิน</th><th>ออเดอร์</th><th>ยอดขาย</th><th>เฉลี่ยบิล</th></tr></thead><tbody>${selectedAdmins.map(row=>`<tr><td>${row.name}</td><td>${fmtN(row.orders)}</td><td>${fmtB(row.revenue)}</td><td>${fmtB(row.average)}</td></tr>`).join('')}</tbody><tfoot><tr><td>รวม</td><td>${fmtN(sum(selectedAdmins.map(row=>row.orders)))}</td><td>${fmtB(sum(selectedAdmins.map(row=>row.revenue)))}</td><td>—</td></tr></tfoot>`;
 }
 function renderRedemption(){
