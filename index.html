@@ -672,6 +672,11 @@ footer{text-align:center;padding:20px;color:var(--muted);font-size:9px;border-to
 #pg-daily .ed-table td.orders{font-size:15px!important;font-weight:900!important;color:#4f46e5!important}
 #pg-daily .ed-rank{width:34px;height:34px;font-size:13px;font-weight:900}
 #pg-daily .ed-pill{min-width:72px;padding:6px 10px;font-size:12px!important;font-weight:900!important}
+#edDailyDetails .ed-table th{background:var(--ed-daily-color,#475569)}
+#edDailyDetails .ed-table td{background:color-mix(in srgb,var(--ed-daily-color,#475569) 8%,white)}
+#edDailyDetails .ed-table tr:nth-child(even) td{background:color-mix(in srgb,var(--ed-daily-color,#475569) 13%,white)}
+#edDailyDetails .ed-table .ed-daily-start{border-inline-start:2px solid #ffffffb3}
+#edDailyDetails .ed-table td.ed-daily-start{border-inline-start-color:color-mix(in srgb,var(--ed-daily-color) 27%,white)}
 @media(max-width:1100px){.ed-kpis{grid-template-columns:repeat(3,1fr)}.ed-people{grid-template-columns:repeat(3,1fr)}}@media(max-width:850px){.ed-grid,.ed-highlight{grid-template-columns:1fr}.ed-kpis{grid-template-columns:repeat(2,1fr)}.ed-people{grid-template-columns:repeat(2,1fr)}}@media(max-width:560px){.ed-hero{padding:23px 20px}.ed-title{font-size:24px}.ed-kpis{grid-template-columns:1fr 1fr;gap:9px}.ed-kpi{min-height:124px;padding:15px 13px}.ed-kpi b{font-size:22px}.ed-people{grid-template-columns:1fr}.ed-field,.ed-field.search{min-width:100%;width:100%}.ed-reset{width:100%}}
 /* MONTHLY & FORECAST — colourful executive report */
 #pg-monthly .mf-wrap{background:linear-gradient(180deg,#f5f3ff 0%,#eff6ff 38%,#fff7ed 100%);min-height:100vh}
@@ -3558,14 +3563,17 @@ function renderEmployeeMonthlyTarget(report){
 
   const displayTotals=employeeSelect.value==='all';
   const columns=displayTotals?[...employees,{name:'รวมทีม'}]:rows;
+  const staffColors=['#6d28d9','#1d4ed8','#0e7490','#047857','#be185d','#b45309','#b91c1c','#4d7c0f'];
+  const columnColor=person=>`style="--ed-daily-color:${person.index===undefined?'#1e293b':staffColors[person.index%staffColors.length]}"`;
+  const groupStart='class="ed-daily-start"';
   document.getElementById('edDailyHead').innerHTML=
-    `<tr><th rowspan="2">วันที่</th>${columns.map(person=>`<th colspan="2">${person.name}</th>`).join('')}</tr>
-     <tr>${columns.map(()=>'<th>ออเดอร์</th><th>ยอดขาย</th>').join('')}</tr>`;
+    `<tr><th rowspan="2">วันที่</th>${columns.map(person=>`<th colspan="2" ${groupStart} ${columnColor(person)}>${person.name}</th>`).join('')}</tr>
+     <tr>${columns.map(person=>`<th ${groupStart} ${columnColor(person)}>ออเดอร์</th><th ${columnColor(person)}>ยอดขาย</th>`).join('')}</tr>`;
   document.getElementById('edDailyBody').innerHTML=report.daily.map(day=>{
     const dailyTeam=day.values.reduce((sum,value)=>value?[sum[0]+value[0],sum[1]+value[1]]:sum,[0,0]);
     return `<tr><td class="name">${day.date}</td>${columns.map(person=>{
       const values=person.index===undefined?dailyTeam:day.values[person.index];
-      return values?`<td>${fmtN(values[0])}</td><td>${fmtB(values[1])}</td>`:'<td>—</td><td>—</td>';
+      return `<td ${groupStart} ${columnColor(person)}>${values?fmtN(values[0]):'—'}</td><td ${columnColor(person)}>${values?fmtB(values[1]):'—'}</td>`;
     }).join('')}</tr>`;
   }).join('');
 }
