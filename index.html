@@ -4611,6 +4611,13 @@ const PAGE_RENDER={
 let currentPage='pg-dashboard';
 const inited={};
 function showPage(id){
+  if(currentPage==='pg-performance'&&id!==currentPage&&STATE.month!=='all'){
+    const months=getAvailableMonths(STATE.year);
+    if(!months.includes(+STATE.month)){
+      STATE.month=months.length?String(months[months.length-1]):'all';
+      STATE.brand='all';STATE.empB='all';populateMonthOptions();refreshChips();
+    }
+  }
   if((id==='pg-dashboard'||id==='pg-insight')&&!inited[id]){
     const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Bangkok',year:'numeric',month:'numeric'}).formatToParts(new Date());
     const year=Number(parts.find(p=>p.type==='year').value),month=Number(parts.find(p=>p.type==='month').value);
@@ -4623,7 +4630,7 @@ function showPage(id){
     if(latest){STATE.year=String(latest.y);STATE.month=String(latest.mo);STATE.brand='all';STATE.empA='all';refreshChips();}
   }
   if(id==='pg-performance'&&!inited[id]){
-    const latest=[...RAW.gp].sort((a,b)=>b.y-a.y||b.mo-a.mo)[0];
+    const latest=performanceGPRows().sort((a,b)=>b.y-a.y||b.mo-a.mo)[0];
     if(latest){STATE.year=String(latest.y);STATE.month=String(latest.mo);STATE.brand='all';STATE.empB='all';refreshChips();}
   }
   currentPage=id;
@@ -4664,9 +4671,9 @@ function initFilterOptions(){
 /* ══════════════════════════════════════════════════════════════════
    SECTION 5 — COMPUTE LAYER (กรองตาม Year/Month/Brand/Employee ก่อนรวมทุกครั้ง)
    ══════════════════════════════════════════════════════════════════ */
-function computeGP(){
+function computeGP(gpRows=RAW.gp){
   const brands=STATE.brand==='all'?DATA.brandMeta:[brandOf(STATE.brand)];
-  const periodRows=RAW.gp.filter(r=>inPeriod(r.y,r.mo));
+  const periodRows=gpRows.filter(r=>inPeriod(r.y,r.mo));
   const staffAll=[...new Set(periodRows.map(r=>r.employee))].filter(Boolean).sort();
   const staff=STATE.empB==='all'?staffAll:staffAll.filter(n=>n===STATE.empB);
   const rows=staff.map(name=>{
@@ -4883,20 +4890,52 @@ function renderHeaderStats(){
 /* ══════════════════════════════════════════════════════════════════
    SECTION 6 — PAGE: PERFORMANCE (GP%)
    ══════════════════════════════════════════════════════════════════ */
+// Performance (GP%) reports for November and the December reporting cycle.
+const PERFORMANCE_GP_REPORTS={
+  '2026-11':[
+    ['แอ๋ม',25.13,26.73,30.52,25.91],
+    ['หนึ่ง',27.55,21.29,30.64,26.56],
+    ['ป้าย',23.00,23.70,28.84,22.44],
+    ['แอปเปิ้ล',25.75,25.69,28.80,27.13],
+    ['เดียร์',19.16,23.66,25.50,22.72],
+    ['เกอร์',23.32,21.57,25.75,25.44],
+    ['น้ำฝน',28.92,25.98,29.80,34.23],
+    ['เนย',31.15,30.14,28.77,24.06]
+  ],
+  '2026-12':[
+    ['แอ๋ม',18.75,9.80,27.83,17.41],
+    ['หนึ่ง',56.36,18.23,27.83,26.10],
+    ['ป้าย',21.74,9.23,24.56,20.13],
+    ['แอปเปิ้ล',11.11,23.58,34.15,25.11],
+    ['เดียร์',58.62,32.76,29.15,12.41],
+    ['เกอร์',27.71,29.59,25.23,32.64],
+    ['น้ำฝน',48.78,14.08,27.01,13.77],
+    ['เนย',4.55,53.06,19.23,25.30]
+  ]
+};
+const PERFORMANCE_GP_THRESHOLDS={hv:25,tl:24,wolf:29,jk:29};
+const PERFORMANCE_GP_REPORT_ROWS=Object.entries(PERFORMANCE_GP_REPORTS).flatMap(([month,staff])=>
+  staff.flatMap(([employee,...values])=>Object.entries(PERFORMANCE_GP_THRESHOLDS).map(([brand,thresholdPercent],i)=>
+    normalizeGPRow({month,employee,brand,thresholdPercent,gpPercent:values[i]})))
+);
+function performanceGPRows(){
+  return RAW.gp.filter(r=>r.y!==2026||(r.mo!==11&&r.mo!==12)).concat(PERFORMANCE_GP_REPORT_ROWS);
+}
 function renderPerformance(){
-  const gp=computeGP();
+  const gpRows=performanceGPRows();
+  const gp=computeGP(gpRows);
   renderHeaderStats();
-  const years=[...new Set(RAW.gp.map(r=>r.y))].sort((a,b)=>b-a),monthNames=['','มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+  const years=[...new Set(gpRows.map(r=>r.y))].sort((a,b)=>b-a),monthNames=['','มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
   const yearSel=document.getElementById('gpYearFilter'),monthSel=document.getElementById('gpMonthFilter'),brandSel=document.getElementById('gpBrandFilter'),empSel=document.getElementById('gpEmployeeFilter');
   yearSel.innerHTML=years.map(y=>`<option value="${y}" ${String(STATE.year)===String(y)?'selected':''}>พ.ศ. ${y+543}</option>`).join('');
-  const months=[...new Set(RAW.gp.filter(r=>r.y===+STATE.year).map(r=>r.mo))].sort((a,b)=>a-b);
+  const months=[...new Set(gpRows.filter(r=>r.y===+STATE.year).map(r=>r.mo))].sort((a,b)=>a-b);
   monthSel.innerHTML=`<option value="all" ${STATE.month==='all'?'selected':''}>ทุกเดือน</option>`+months.map(m=>`<option value="${m}" ${String(STATE.month)===String(m)?'selected':''}>${monthNames[m]}</option>`).join('');
   brandSel.innerHTML='<option value="all">ทุกแบรนด์</option>'+gp.brands.concat(STATE.brand==='all'?[]:DATA.brandMeta.filter(b=>b.k!==STATE.brand)).filter((b,i,a)=>a.findIndex(x=>x.k===b.k)===i).map(b=>`<option value="${b.k}" ${STATE.brand===b.k?'selected':''}>${b.ic} ${b.full}</option>`).join('');
-  const periodEmployees=[...new Set(RAW.gp.filter(r=>inPeriod(r.y,r.mo)).map(r=>r.employee))].sort((a,b)=>a.localeCompare(b,'th'));
+  const periodEmployees=[...new Set(gpRows.filter(r=>inPeriod(r.y,r.mo)).map(r=>r.employee))].sort((a,b)=>a.localeCompare(b,'th'));
   empSel.innerHTML='<option value="all">พนักงานทั้งหมด</option>'+periodEmployees.map(n=>`<option value="${n}" ${STATE.empB===n?'selected':''}>${n}</option>`).join('');
   const periodLabel=STATE.month==='all'?`ภาพรวมปี ${+STATE.year+543}`:`${monthNames[+STATE.month]} ${+STATE.year+543}`;
   document.getElementById('gpHeroTitle').textContent=`📈 Performance (GP%) — ${periodLabel}`;
-  const gpReportRange=(String(STATE.year)==='2026'&&['10','11'].includes(String(STATE.month)))?'':(String(STATE.year)==='2026'&&String(STATE.month)==='8')?'26/07/2026–25/08/2026':currentDailyReportRange();
+  const gpReportRange=(+STATE.year===2026&&+STATE.month===12)?'26–27 พฤศจิกายน 2569':currentDailyReportRange();
   document.getElementById('gpHeroPeriod').textContent=gpReportRange?`รอบรายงาน ${gpReportRange}`:'ข้อมูลรวมตามตัวกรอง';
   document.getElementById('gpHeroBadge').textContent=`${gp.rows.length} พนักงาน · ผ่าน ${gp.totalPass}/${gp.totalCells} รายการ`;
   const ke=document.getElementById('gp-kpi');ke.innerHTML='';
@@ -4924,7 +4963,7 @@ function renderPerformance(){
   hm.innerHTML=h+'</tbody>';
   // เมื่อเลือก "ทุกเดือน" และพนักงานคนเดียว ให้เปิดรายละเอียดรายเดือนจริง
   // แทนการแสดงเพียงค่าเฉลี่ยรวมที่ไม่บอกพัฒนาการ
-  renderGPMonthlyTrend(monthNames);
+  renderGPMonthlyTrend(monthNames,gpRows);
   // Grouped bar
   mkChart('gpChart',{type:'bar',data:{labels:gp.rows.map(r=>r.name),datasets:gp.brands.map(b=>({label:b.lb,data:gp.rows.map(r=>{const v=r.vals.find(x=>x.b.k===b.k);return v&&v.v!=null?v.v:null;}),backgroundColor:b.c+'99',borderRadius:3,_bk:b.k}))},
     options:{responsive:true,onClick:(e,els)=>{if(els.length){const ds=els[0].datasetIndex;setBrandFilter(gp.brands[ds].k===STATE.brand?'all':gp.brands[ds].k);}},
@@ -4953,7 +4992,7 @@ function renderPerformance(){
   });
 }
 
-function renderGPMonthlyTrend(monthNames){
+function renderGPMonthlyTrend(monthNames,gpRows){
   const wrap=document.getElementById('gpTrendWrap');
   const show=STATE.month==='all'&&STATE.empB!=='all';
   wrap.classList.toggle('show',show);
@@ -4966,7 +5005,7 @@ function renderGPMonthlyTrend(monthNames){
   }
   const employee=STATE.empB;
   const allBrands=STATE.brand==='all'?DATA.brandMeta:[brandOf(STATE.brand)];
-  const rows=RAW.gp.filter(r=>r.y===+STATE.year&&r.employee===employee&&allBrands.some(b=>b.k===r.brand));
+  const rows=gpRows.filter(r=>r.y===+STATE.year&&r.employee===employee&&allBrands.some(b=>b.k===r.brand));
   const months=[...new Set(rows.map(r=>r.mo))].sort((a,b)=>a-b);
   const monthly=months.map(m=>{
     const br=allBrands.map(b=>{
@@ -5006,11 +5045,11 @@ function renderGPMonthlyTrend(monthNames){
 
 function setGPYear(v){
   STATE.year=v;
-  const ms=[...new Set(RAW.gp.filter(r=>r.y===+v).map(r=>r.mo))].sort((a,b)=>b-a);
+  const ms=[...new Set(performanceGPRows().filter(r=>r.y===+v).map(r=>r.mo))].sort((a,b)=>b-a);
   STATE.month=ms.length?String(ms[0]):'all';STATE.brand='all';STATE.empB='all';refreshChips();renderPerformance();
 }
 function setGPMonth(v){STATE.month=v;STATE.brand='all';STATE.empB='all';refreshChips();renderPerformance()}
-function resetGPFilters(){const latest=[...RAW.gp].sort((a,b)=>b.y-a.y||b.mo-a.mo)[0];STATE.year=String(latest?latest.y:2026);STATE.month=String(latest?latest.mo:10);STATE.brand='all';STATE.empB='all';refreshChips();renderPerformance()}
+function resetGPFilters(){const latest=performanceGPRows().sort((a,b)=>b.y-a.y||b.mo-a.mo)[0];STATE.year=String(latest?latest.y:2026);STATE.month=String(latest?latest.mo:10);STATE.brand='all';STATE.empB='all';refreshChips();renderPerformance()}
 
 /* ══════════════════════════════════════════════════════════════════
    SECTION 7 — PAGE: SALES & ORDERS
