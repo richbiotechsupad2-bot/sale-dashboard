@@ -1874,7 +1874,7 @@ footer{text-align:center;padding:20px;color:var(--muted);font-size:9px;border-to
         <div class="rd-hero-copy">
           <div class="rd-eyebrow">REDEMPTION PERFORMANCE CENTER</div>
           <div class="rd-title">🎁 สิทธิ์แลกซื้อ — เปลี่ยนทุกโอกาสให้เป็นยอดเพิ่ม</div>
-          <div class="rd-sub">เห็นภาพรวมยอดเงิน จำนวนชิ้น สินค้ายอดนิยม และผลงานรายพนักงานในหน้าเดียว พร้อมติดตามแนวโน้ม Cross Sale รายวัน</div>
+          <div class="rd-sub" id="rdIntro">เห็นภาพรวมยอดเงิน จำนวนชิ้น สินค้ายอดนิยม และผลงานรายพนักงานในหน้าเดียว พร้อมติดตามแนวโน้ม Cross Sale รายวัน</div>
           <div class="rd-report-period" id="rdReportPeriod">รอบรายงาน —</div>
         </div>
         <div class="rd-hero-badge"><b>✨ LIVE</b><span>อัปเดตตามตัวกรอง</span></div>
@@ -1892,7 +1892,7 @@ footer{text-align:center;padding:20px;color:var(--muted);font-size:9px;border-to
       <div class="sec">📊 กราฟ &amp; Leaderboard</div>
       <div class="g31">
         <div class="card">
-          <div class="ct"><span class="dot" style="background:#f43f5e"></span>ยอดเงินแยกสินค้า × พนักงาน (Stacked)</div>
+          <div class="ct"><span class="dot" style="background:#f43f5e"></span><span id="rdSalesChartTitle">ยอดเงินแยกสินค้า × พนักงาน (Stacked)</span></div>
           <div class="cs">คลิกแท่งเพื่อกรองพนักงาน</div>
           <canvas id="rdRev" style="max-height:320px"></canvas>
         </div>
@@ -1902,20 +1902,20 @@ footer{text-align:center;padding:20px;color:var(--muted);font-size:9px;border-to
           <div class="lb" id="rd-lb"></div>
         </div>
         <div class="card rd-cross-card">
-          <div class="ct"><span class="dot" style="background:#2563eb"></span>📈 ยอด Cross Sale แยกตามแบรนด์</div>
+          <div class="ct"><span class="dot" style="background:#2563eb"></span><span id="rdBreakdownTitle">📈 ยอด Cross Sale แยกตามแบรนด์</span></div>
           <div class="cs" id="rd-brand-cross-sub">จำนวนและสัดส่วนจาก Cross Sale รวม</div>
           <canvas id="rdBrandCross" style="max-height:320px"></canvas>
         </div>
         <div class="card rd-top5-card">
-          <div class="ct"><span class="dot" style="background:#f97316"></span>🏆 Top 5 สินค้าขายดีที่สุด</div>
-          <div class="cs">เรียงตามจำนวนชิ้น พร้อมสัดส่วนและยอดขาย</div>
+          <div class="ct"><span class="dot" style="background:#f97316"></span><span id="rdProductTableTitle">🏆 Top 5 สินค้าขายดีที่สุด</span></div>
+          <div class="cs" id="rdProductTableSub">เรียงตามจำนวนชิ้น พร้อมสัดส่วนและยอดขาย</div>
           <div class="scrl"><table class="rd-top5" id="rd-top5"></table></div>
         </div>
       </div>
-      <div class="sec">📋 ตารางจำนวนชิ้นแยกสินค้า</div>
+      <div class="sec" id="rdAdminTableHeading">📋 ตารางจำนวนชิ้นแยกสินค้า</div>
       <div class="card" id="rd-product-table-section">
-        <div class="ct"><span class="dot" style="background:#d97706"></span>จำนวนชิ้นที่แลกซื้อ แยกพนักงาน × สินค้า</div>
-        <div class="cs">สีเข้ม = จำนวนมาก · เทา = ไม่มี</div>
+        <div class="ct"><span class="dot" style="background:#d97706"></span><span id="rdAdminTableTitle">จำนวนชิ้นที่แลกซื้อ แยกพนักงาน × สินค้า</span></div>
+        <div class="cs" id="rdAdminTableSub">สีเข้ม = จำนวนมาก · เทา = ไม่มี</div>
         <div class="scrl"><table class="utbl" id="rd-tbl"></table></div>
       </div>
       <!-- ตารางรายวันต้องอยู่ต่อจากตารางจำนวนชิ้นแยกสินค้าทันที -->
@@ -4718,7 +4718,7 @@ function rdAugSelectRow(tr){document.querySelectorAll('#rdAugDailyTable tbody tr
 function renderAugustRedemptionDaily(){
  const section=document.getElementById('rd-aug-daily-sales'),table=document.getElementById('rdAugDailyTable');if(!section||!table)return;
  const year=String(REDEMPTION_PERIOD?.year||2026),month=String(REDEMPTION_PERIOD?.month||8),key=year+'-'+month.padStart(2,'0'),data=RD_DAILY_DATA[key]||null;
- if(!data){section.style.display='none';return}section.style.display='';
+ if(isRedemptionNovemberSummary()||!data){section.style.display='none';return}section.style.display='';
  section.querySelector('.rd-aug-hero h3').textContent=`จำนวน Redemption รายวัน · พนักงาน ${data.employees.length} คน`;
  const requested=String(REDEMPTION_FILTER?.employee||'all'),chosen=data.employees.includes(requested)?requested:'all',indices=chosen==='all'?data.employees.map((_,i)=>i):[data.employees.indexOf(chosen)],totals=data.reportedTotals||data.employees.map((_,i)=>data.rows.reduce((n,r)=>n+(Number(r[i+1])||0),0)),shownTotal=indices.reduce((n,i)=>n+totals[i],0),max=Math.max(...totals),topIndices=totals.map((v,i)=>v===max?i:-1).filter(i=>i>=0),topNames=topIndices.map(i=>data.employees[i]);
  RD_DAILY_TOP_EMPLOYEE=topNames[0];document.getElementById('rdAugKpiTotal').textContent=shownTotal.toLocaleString('th-TH');document.getElementById('rdAugKpiCommission').textContent=(shownTotal*10).toLocaleString('th-TH');document.getElementById('rdAugKpiTop').textContent=topNames.join(' · ');document.getElementById('rdAugKpiTopSub').textContent=max+' ชิ้น';document.getElementById('rdAugKpiAvg').textContent=key==='2026-07'&&chosen==='all'?'1.84':key==='2026-08'&&chosen==='all'?'1.88':key==='2026-09'&&chosen==='all'?'1.55':key==='2026-10'&&chosen==='all'?'1.62':key==='2026-11'?(shownTotal/(data.reportDays*indices.length)).toFixed(2):(shownTotal/(data.reportDays||data.rows.length)).toFixed(1);
@@ -5604,14 +5604,86 @@ function renderMonthly(){
 /* ══════════════════════════════════════════════════════════════════
    SECTION 10 — PAGE: REDEMPTION
    ══════════════════════════════════════════════════════════════════ */
+const REDEMPTION_NOV_ADMINS=[{"name":"หนึ่ง","orders":75,"revenue":9506,"average":127},{"name":"แอ๋ม","orders":69,"revenue":8451,"average":122},{"name":"น้ำฝน","orders":65,"revenue":8227,"average":127},{"name":"เกอร์","orders":50,"revenue":6098,"average":122},{"name":"เนย","orders":47,"revenue":5840,"average":124},{"name":"แอปเปิ้ล","orders":35,"revenue":4332,"average":124},{"name":"ป้าย","orders":25,"revenue":3145,"average":126},{"name":"เดียร์","orders":18,"revenue":2166,"average":120}];
+const REDEMPTION_NOV_PROMOTIONS=[{"sku":"JKR1","label":"กาแฟเจ้าขุน 1 กระสอบ","product":"กาแฟเจ้าขุน","units":86,"orders":86,"revenue":12900},{"sku":"ZUR2","label":"สเปรย์ 1 แถม 1","product":"สเปรย์","units":85,"orders":85,"revenue":10965},{"sku":"PLR1","label":"น้ำหอมพลัส 1 ขวด","product":"น้ำหอมพลัส","units":100,"orders":100,"revenue":10000},{"sku":"CRR1","label":"ห่วงรัด 1 กล่อง","product":"ห่วงรัด","units":50,"orders":50,"revenue":7500},{"sku":"OPR1","label":"สบู่+เจล 100 บาท","product":"สบู่เจล","units":64,"orders":64,"revenue":6400}];
+function isRedemptionNovemberSummary(){
+  return +REDEMPTION_PERIOD.year===2026 && +REDEMPTION_PERIOD.month===11;
+}
+function setRedemptionSummaryLayout(summary){
+  const viewLabels={
+    rdIntro:['เห็นภาพรวมยอดเงิน จำนวนชิ้น สินค้ายอดนิยม และผลงานรายพนักงานในหน้าเดียว พร้อมติดตามแนวโน้ม Cross Sale รายวัน','สรุปยอดขายสิทธิ์แลกซื้อรายแอดมินและรายโปรโมชัน'],
+    rdSalesChartTitle:['ยอดเงินแยกสินค้า × พนักงาน (Stacked)','ยอดขายรายแอดมิน'],
+    rdBreakdownTitle:['📈 ยอด Cross Sale แยกตามแบรนด์','📈 จำนวนชิ้นแยกตามโปรโมชัน'],
+    rdProductTableTitle:['🏆 Top 5 สินค้าขายดีที่สุด','🏆 ยอดขายแยกตามโปรโมชัน'],
+    rdProductTableSub:['เรียงตามจำนวนชิ้น พร้อมสัดส่วนและยอดขาย','เรียงตามยอดขาย · แสดงจำนวนชิ้นและออเดอร์'],
+    rdAdminTableHeading:['📋 ตารางจำนวนชิ้นแยกสินค้า','📋 ผลงานรายแอดมิน'],
+    rdAdminTableTitle:['จำนวนชิ้นที่แลกซื้อ แยกพนักงาน × สินค้า','ยอดขายและออเดอร์รายแอดมิน'],
+    rdAdminTableSub:['สีเข้ม = จำนวนมาก · เทา = ไม่มี','ยอดเฉลี่ยต่อบิลตามรายงานต้นทาง']
+  };
+  for(const [id,labels] of Object.entries(viewLabels)){
+    document.getElementById(id).textContent=labels[Number(summary)];
+  }
+  document.getElementById('rdBrandFilter').parentElement.style.display=summary?'none':'';
+  for(const id of ['rd-daily-heading','rd-daily-section']){
+    document.getElementById(id).style.display=summary?'none':'';
+  }
+}
+function renderRedemptionNovemberSummary(){
+  const totals=REDEMPTION_NOV_ADMINS;
+  const products=REDEMPTION_NOV_PROMOTIONS;
+  const selectedAdmins=totals.filter(row=>REDEMPTION_FILTER.employee==='all'||row.name===REDEMPTION_FILTER.employee);
+  const selectedProducts=products.filter(row=>REDEMPTION_FILTER.product==='all'||row.sku===REDEMPTION_FILTER.product);
+  const allOrders=sum(totals.map(row=>row.orders));
+  const allRevenue=sum(totals.map(row=>row.revenue));
+  const topProduct=products.reduce((top,row)=>row.units>top.units?row:top);
+  document.getElementById('rdReportPeriod').textContent='รอบรายงาน พฤศจิกายน 2569';
+  document.getElementById('rdFilterNote').textContent='ตัวกรองสินค้าและแอดมินใช้กับสรุปของแต่ละส่วน';
+  document.getElementById('rdProductFilter').innerHTML='<option value="all">สินค้าทั้งหมด</option>'+products.map(row=>`<option value="${row.sku}">${row.sku} · ${row.label}</option>`).join('');
+  document.getElementById('rdProductFilter').value=REDEMPTION_FILTER.product;
+  document.getElementById('rdEmployeeFilter').innerHTML='<option value="all">พนักงานทั้งหมด</option>'+totals.map(row=>`<option value="${row.name}">${row.name}</option>`).join('');
+  document.getElementById('rdEmployeeFilter').value=REDEMPTION_FILTER.employee;
+  const cards=[
+    {ic:'📦',l:'ออเดอร์รวม',v:`${fmtN(allOrders)} ออเดอร์`,s:'ตามรายงานแอดมิน · รวม 8 คน',c:'#d97706',g:'#d97706,#f59e0b'},
+    {ic:'💰',l:'ยอดเงินรวม',v:fmtB(allRevenue),s:'ยอดรวมรอบพฤศจิกายน',c:'#059669',g:'#10b981,#059669'},
+    {ic:'🧴',l:'สินค้าอันดับ 1',v:topProduct.product,s:`${fmtN(topProduct.units)} ชิ้น · ตามรายงานโปรโมชัน`,c:'#7c3aed',g:'#8b5cf6,#ec4899'},
+    {ic:'🏆',l:'Top',v:totals[0].name,s:`${fmtB(totals[0].revenue)} · ${totals[0].orders} ออเดอร์`,c:'#e11d48',g:'#f43f5e,#e11d48',
+      onClick:()=>setRedemptionEmployee(REDEMPTION_FILTER.employee===totals[0].name?'all':totals[0].name)}
+  ];
+  const kpis=document.getElementById('rd-kpi');
+  kpis.replaceChildren(...cards.map(kpiCard));
+  const toggleEmployee=name=>setRedemptionEmployee(REDEMPTION_FILTER.employee===name?'all':name);
+  const lb=document.getElementById('rd-lb');
+  lb.replaceChildren();
+  selectedAdmins.forEach(row=>{
+    const rank=totals.indexOf(row);
+    const el=document.createElement('div');
+    el.className='lb-row '+medalClass(rank);
+    el.onclick=()=>toggleEmployee(row.name);
+    el.innerHTML=`<div class="lb-rk">${MED[rank]||rank+1}</div><div class="lb-nm">${row.name}</div><div class="lb-bw"><div class="lb-bf" style="width:${row.revenue/totals[0].revenue*100}%;background:linear-gradient(90deg,#f43f5e,#f59e0b)"></div></div><div class="lb-rv">${fmtB(row.revenue)}</div><div class="lb-pp">${row.orders} ออเดอร์</div>`;
+    lb.appendChild(el);
+  });
+  const chartOptions={responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:GR}}}};
+  mkChart('rdRev',{type:'bar',data:{labels:selectedAdmins.map(row=>row.name),datasets:[{
+    label:'ยอดขาย (บาท)',data:selectedAdmins.map(row=>row.revenue),backgroundColor:'#f43f5ecc',borderRadius:6
+  }]},options:{...chartOptions,onClick:(event,elements)=>{if(elements.length)toggleEmployee(selectedAdmins[elements[0].index].name);}}});
+  document.getElementById('rd-brand-cross-sub').textContent=`ตามรายงานโปรโมชัน · ${fmtN(sum(selectedProducts.map(row=>row.units)))} ชิ้น`;
+  mkChart('rdBrandCross',{type:'bar',data:{labels:selectedProducts.map(row=>row.product),datasets:[{
+    label:'จำนวนชิ้น',data:selectedProducts.map(row=>row.units),backgroundColor:selectedProducts.map(row=>['#3b82f6','#ef4444','#8b5cf6','#f59e0b','#10b981'][products.indexOf(row)]+'dd'),borderRadius:9
+  }]},options:chartOptions});
+  document.getElementById('rd-top5').innerHTML=`<thead><tr><th>โปรโมชัน</th><th>สินค้า</th><th>ชิ้น</th><th>ออเดอร์</th><th>ยอดขาย (บาท)</th></tr></thead><tbody>${selectedProducts.map(row=>`<tr><td class="rd-top5-name">${row.sku} · ${row.label}</td><td>${row.product}</td><td>${fmtN(row.units)}</td><td>${fmtN(row.orders)}</td><td>${fmtN(row.revenue)}</td></tr>`).join('')}</tbody>`;
+  document.getElementById('rd-tbl').innerHTML=`<thead><tr><th>แอดมิน</th><th>ออเดอร์</th><th>ยอดขาย</th><th>เฉลี่ยบิล</th></tr></thead><tbody>${selectedAdmins.map(row=>`<tr><td>${row.name}</td><td>${fmtN(row.orders)}</td><td>${fmtB(row.revenue)}</td><td>${fmtB(row.average)}</td></tr>`).join('')}</tbody><tfoot><tr><td>รวม</td><td>${fmtN(sum(selectedAdmins.map(row=>row.orders)))}</td><td>${fmtB(sum(selectedAdmins.map(row=>row.revenue)))}</td><td>—</td></tr></tfoot>`;
+}
 function renderRedemption(){
-  const rd=computeRedemption(redemptionViewRows());
   renderHeaderStats();
   const monthNames=['','มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
   const years=[...new Set(RAW.redemption.map(r=>r.reportY))].sort((a,b)=>b-a);
   const months=[...new Set(RAW.redemption.filter(r=>+r.reportY===+REDEMPTION_PERIOD.year).map(r=>r.reportMo))].sort((a,b)=>a-b);
   document.getElementById('rdYearFilter').innerHTML=years.map(y=>`<option value="${y}" ${+REDEMPTION_PERIOD.year===+y?'selected':''}>พ.ศ. ${+y+543}</option>`).join('');
   document.getElementById('rdMonthFilter').innerHTML=months.map(m=>`<option value="${m}" ${+REDEMPTION_PERIOD.month===+m?'selected':''}>${monthNames[m]}</option>`).join('');
+  const summary=isRedemptionNovemberSummary();
+  setRedemptionSummaryLayout(summary);
+  if(summary){renderRedemptionNovemberSummary();return;}
+  const rd=computeRedemption(redemptionViewRows());
   const rdPeriodRows=redemptionViewRows().filter(redemptionInPeriod);
   const rdProducts=[...new Set(rdPeriodRows.map(r=>r.product))].filter(Boolean);
   const rdEmployees=[...new Set(rdPeriodRows.map(r=>r.employee))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'th'));
