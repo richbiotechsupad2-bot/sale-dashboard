@@ -4732,7 +4732,7 @@ function rdAugSelectRow(tr){document.querySelectorAll('#rdAugDailyTable tbody tr
 function renderAugustRedemptionDaily(){
  const section=document.getElementById('rd-aug-daily-sales'),table=document.getElementById('rdAugDailyTable');if(!section||!table)return;
  const year=String(REDEMPTION_PERIOD?.year||2026),month=String(REDEMPTION_PERIOD?.month||8),key=year+'-'+month.padStart(2,'0'),data=RD_DAILY_DATA[key]||null;
- if(isRedemptionNovemberSummary()||!data){section.style.display='none';return}section.style.display='';
+ if(getRedemptionSummary()||!data){section.style.display='none';return}section.style.display='';
  section.querySelector('.rd-aug-hero h3').textContent=`จำนวน Redemption รายวัน · พนักงาน ${data.employees.length} คน`;
  const requested=String(REDEMPTION_FILTER?.employee||'all'),chosen=data.employees.includes(requested)?requested:'all',indices=chosen==='all'?data.employees.map((_,i)=>i):[data.employees.indexOf(chosen)],totals=data.reportedTotals||data.employees.map((_,i)=>data.rows.reduce((n,r)=>n+(Number(r[i+1])||0),0)),shownTotal=indices.reduce((n,i)=>n+totals[i],0),max=Math.max(...totals),topIndices=totals.map((v,i)=>v===max?i:-1).filter(i=>i>=0),topNames=topIndices.map(i=>data.employees[i]);
  RD_DAILY_TOP_EMPLOYEE=topNames[0];document.getElementById('rdAugKpiTotal').textContent=shownTotal.toLocaleString('th-TH');document.getElementById('rdAugKpiCommission').textContent=(shownTotal*10).toLocaleString('th-TH');document.getElementById('rdAugKpiTop').textContent=topNames.join(' · ');document.getElementById('rdAugKpiTopSub').textContent=max+' ชิ้น';document.getElementById('rdAugKpiAvg').textContent=key==='2026-07'&&chosen==='all'?'1.84':key==='2026-08'&&chosen==='all'?'1.88':key==='2026-09'&&chosen==='all'?'1.55':key==='2026-10'&&chosen==='all'?'1.62':key==='2026-11'?(shownTotal/(data.reportDays*indices.length)).toFixed(2):(shownTotal/(data.reportDays||data.rows.length)).toFixed(1);
@@ -4998,7 +4998,7 @@ function redemptionInPeriod(r){
   return +r.reportY===+REDEMPTION_PERIOD.year&&+r.reportMo===+REDEMPTION_PERIOD.month;
 }
 function resetRedemptionDetailFilters(){REDEMPTION_FILTER.brand='all';REDEMPTION_FILTER.product='all';REDEMPTION_FILTER.employee='all'}
-function setRedemptionYear(v){REDEMPTION_PERIOD.year=String(v);const months=[...new Set(RAW.redemption.filter(r=>+r.reportY===+v).map(r=>r.reportMo))].sort((a,b)=>a-b);if(!months.includes(+REDEMPTION_PERIOD.month))REDEMPTION_PERIOD.month=String(months[months.length-1]||8);resetRedemptionDetailFilters();renderRedemption();renderAugustRedemptionDaily()}
+function setRedemptionYear(v){REDEMPTION_PERIOD.year=String(v);const months=redemptionReportMonths(v);if(!months.includes(+REDEMPTION_PERIOD.month))REDEMPTION_PERIOD.month=String(months[months.length-1]||8);resetRedemptionDetailFilters();renderRedemption();renderAugustRedemptionDaily()}
 function setRedemptionMonth(v){REDEMPTION_PERIOD.month=String(v);resetRedemptionDetailFilters();renderRedemption();renderAugustRedemptionDaily()}
 function setRedemptionBrand(v){REDEMPTION_FILTER.brand=String(v);renderRedemption();renderAugustRedemptionDaily()}
 function setRedemptionProduct(v){REDEMPTION_FILTER.product=String(v);renderRedemption();renderAugustRedemptionDaily()}
@@ -5620,8 +5620,19 @@ function renderMonthly(){
    ══════════════════════════════════════════════════════════════════ */
 const REDEMPTION_NOV_ADMINS=[{"name":"หนึ่ง","orders":75,"revenue":9506,"average":127},{"name":"แอ๋ม","orders":69,"revenue":8451,"average":122},{"name":"น้ำฝน","orders":65,"revenue":8227,"average":127},{"name":"เกอร์","orders":50,"revenue":6098,"average":122},{"name":"เนย","orders":47,"revenue":5840,"average":124},{"name":"แอปเปิ้ล","orders":35,"revenue":4332,"average":124},{"name":"ป้าย","orders":25,"revenue":3145,"average":126},{"name":"เดียร์","orders":18,"revenue":2166,"average":120}];
 const REDEMPTION_NOV_PROMOTIONS=[{"sku":"JKR1","label":"กาแฟเจ้าขุน 1 กระสอบ","product":"กาแฟเจ้าขุน","units":86,"orders":86,"revenue":12900},{"sku":"ZUR2","label":"สเปรย์ 1 แถม 1","product":"สเปรย์","units":85,"orders":85,"revenue":10965},{"sku":"PLR1","label":"น้ำหอมพลัส 1 ขวด","product":"น้ำหอมพลัส","units":100,"orders":100,"revenue":10000},{"sku":"CRR1","label":"ห่วงรัด 1 กล่อง","product":"ห่วงรัด","units":50,"orders":50,"revenue":7500},{"sku":"OPR1","label":"สบู่+เจล 100 บาท","product":"สบู่เจล","units":64,"orders":64,"revenue":6400}];
-function isRedemptionNovemberSummary(){
-  return +REDEMPTION_PERIOD.year===2026 && +REDEMPTION_PERIOD.month===11;
+const REDEMPTION_DEC_ADMINS=[{"name":"หนึ่ง","orders":15,"revenue":2029,"average":135},{"name":"เกอร์","orders":10,"revenue":1308,"average":131},{"name":"แอปเปิ้ล","orders":7,"revenue":829,"average":118},{"name":"น้ำฝน","orders":4,"revenue":500,"average":125},{"name":"เดียร์","orders":4,"revenue":429,"average":107},{"name":"เนย","orders":2,"revenue":279,"average":140},{"name":"แอ๋ม","orders":2,"revenue":258,"average":129},{"name":"ป้าย","orders":2,"revenue":229,"average":115}];
+const REDEMPTION_DEC_PROMOTIONS=[{"sku":"JKR1","label":"กาแฟเจ้าขุน 1 กระสอบ","product":"กาแฟเจ้าขุน","units":13,"orders":13,"revenue":1950},{"sku":"ZUR2","label":"สเปรย์ 1 แถม 1","product":"สเปรย์","units":9,"orders":9,"revenue":1161},{"sku":"PLR1","label":"น้ำหอมพลัส 1 ขวด","product":"น้ำหอมพลัส","units":10,"orders":10,"revenue":1000},{"sku":"CRR1","label":"ห่วงรัด 1 กล่อง","product":"ห่วงรัด","units":7,"orders":7,"revenue":1050},{"sku":"OPR1","label":"สบู่+เจล 100 บาท","product":"สบู่เจล","units":7,"orders":7,"revenue":700}];
+const REDEMPTION_SUMMARIES={
+  '2026-11':{monthName:'พฤศจิกายน',admins:REDEMPTION_NOV_ADMINS,promotions:REDEMPTION_NOV_PROMOTIONS},
+  '2026-12':{monthName:'ธันวาคม',admins:REDEMPTION_DEC_ADMINS,promotions:REDEMPTION_DEC_PROMOTIONS}
+};
+function getRedemptionSummary(){
+  return REDEMPTION_SUMMARIES[`${REDEMPTION_PERIOD.year}-${REDEMPTION_PERIOD.month}`];
+}
+function redemptionReportMonths(year){
+  const rawMonths=RAW.redemption.filter(row=>+row.reportY===+year).map(row=>row.reportMo);
+  const summaryMonths=Object.keys(REDEMPTION_SUMMARIES).filter(key=>key.startsWith(`${year}-`)).map(key=>+key.split('-')[1]);
+  return [...new Set([...rawMonths,...summaryMonths])].sort((a,b)=>a-b);
 }
 function setRedemptionSummaryLayout(summary){
   const viewLabels={
@@ -5643,15 +5654,13 @@ function setRedemptionSummaryLayout(summary){
     document.getElementById(id).style.display=summary?'none':'';
   }
 }
-function renderRedemptionNovemberSummary(){
-  const totals=REDEMPTION_NOV_ADMINS;
-  const products=REDEMPTION_NOV_PROMOTIONS;
+function renderRedemptionSummary({monthName,admins:totals,promotions:products}){
   const selectedAdmins=totals.filter(row=>REDEMPTION_FILTER.employee==='all'||row.name===REDEMPTION_FILTER.employee);
   const selectedProducts=products.filter(row=>REDEMPTION_FILTER.product==='all'||row.sku===REDEMPTION_FILTER.product);
   const allOrders=sum(totals.map(row=>row.orders));
   const allRevenue=sum(totals.map(row=>row.revenue));
   const topProduct=products.reduce((top,row)=>row.units>top.units?row:top);
-  document.getElementById('rdReportPeriod').textContent='รอบรายงาน พฤศจิกายน 2569';
+  document.getElementById('rdReportPeriod').textContent=`รอบรายงาน ${monthName} ${+REDEMPTION_PERIOD.year+543}`;
   document.getElementById('rdFilterNote').textContent='ตัวกรองสินค้าและแอดมินใช้กับสรุปของแต่ละส่วน';
   document.getElementById('rdProductFilter').innerHTML='<option value="all">สินค้าทั้งหมด</option>'+products.map(row=>`<option value="${row.sku}">${row.sku} · ${row.label}</option>`).join('');
   document.getElementById('rdProductFilter').value=REDEMPTION_FILTER.product;
@@ -5659,7 +5668,7 @@ function renderRedemptionNovemberSummary(){
   document.getElementById('rdEmployeeFilter').value=REDEMPTION_FILTER.employee;
   const cards=[
     {ic:'📦',l:'ออเดอร์รวม',v:`${fmtN(allOrders)} ออเดอร์`,s:'ตามรายงานแอดมิน · รวม 8 คน',c:'#d97706',g:'#d97706,#f59e0b'},
-    {ic:'💰',l:'ยอดเงินรวม',v:fmtB(allRevenue),s:'ยอดรวมรอบพฤศจิกายน',c:'#059669',g:'#10b981,#059669'},
+    {ic:'💰',l:'ยอดเงินรวม',v:fmtB(allRevenue),s:`ยอดรวมรอบ${monthName}`,c:'#059669',g:'#10b981,#059669'},
     {ic:'🧴',l:'สินค้าอันดับ 1',v:topProduct.product,s:`${fmtN(topProduct.units)} ชิ้น · ตามรายงานโปรโมชัน`,c:'#7c3aed',g:'#8b5cf6,#ec4899'},
     {ic:'🏆',l:'Top',v:totals[0].name,s:`${fmtB(totals[0].revenue)} · ${totals[0].orders} ออเดอร์`,c:'#e11d48',g:'#f43f5e,#e11d48',
       onClick:()=>setRedemptionEmployee(REDEMPTION_FILTER.employee===totals[0].name?'all':totals[0].name)}
@@ -5685,19 +5694,19 @@ function renderRedemptionNovemberSummary(){
   mkChart('rdBrandCross',{type:'bar',data:{labels:selectedProducts.map(row=>row.product),datasets:[{
     label:'จำนวนชิ้น',data:selectedProducts.map(row=>row.units),backgroundColor:selectedProducts.map(row=>['#3b82f6','#ef4444','#8b5cf6','#f59e0b','#10b981'][products.indexOf(row)]+'dd'),borderRadius:9
   }]},options:chartOptions});
-  document.getElementById('rd-top5').innerHTML=`<thead><tr><th>โปรโมชัน</th><th>ชิ้น</th><th>ออเดอร์</th><th>ยอดขาย</th></tr></thead><tbody>${selectedProducts.map(row=>`<tr><td><span class="rd-promo-sku">${row.sku}</span><span class="rd-promo-title">${row.label}</span></td><td>${fmtN(row.units)}</td><td>${fmtN(row.orders)}</td><td>${fmtB(row.revenue)}</td></tr>`).join('')}</tbody>`;
+  document.getElementById('rd-top5').innerHTML=`<thead><tr><th>โปรโมชัน</th><th>ชิ้น</th><th>ออเดอร์</th><th>ยอดขาย</th></tr></thead><tbody>${[...selectedProducts].sort((a,b)=>b.revenue-a.revenue).map(row=>`<tr><td><span class="rd-promo-sku">${row.sku}</span><span class="rd-promo-title">${row.label}</span></td><td>${fmtN(row.units)}</td><td>${fmtN(row.orders)}</td><td>${fmtB(row.revenue)}</td></tr>`).join('')}</tbody>`;
   document.getElementById('rd-tbl').innerHTML=`<thead><tr><th>แอดมิน</th><th>ออเดอร์</th><th>ยอดขาย</th><th>เฉลี่ยบิล</th></tr></thead><tbody>${selectedAdmins.map(row=>`<tr><td>${row.name}</td><td>${fmtN(row.orders)}</td><td>${fmtB(row.revenue)}</td><td>${fmtB(row.average)}</td></tr>`).join('')}</tbody><tfoot><tr><td>รวม</td><td>${fmtN(sum(selectedAdmins.map(row=>row.orders)))}</td><td>${fmtB(sum(selectedAdmins.map(row=>row.revenue)))}</td><td>—</td></tr></tfoot>`;
 }
 function renderRedemption(){
   renderHeaderStats();
   const monthNames=['','มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
-  const years=[...new Set(RAW.redemption.map(r=>r.reportY))].sort((a,b)=>b-a);
-  const months=[...new Set(RAW.redemption.filter(r=>+r.reportY===+REDEMPTION_PERIOD.year).map(r=>r.reportMo))].sort((a,b)=>a-b);
+  const years=[...new Set([...RAW.redemption.map(r=>r.reportY),...Object.keys(REDEMPTION_SUMMARIES).map(key=>+key.split('-')[0])])].sort((a,b)=>b-a);
+  const months=redemptionReportMonths(REDEMPTION_PERIOD.year);
   document.getElementById('rdYearFilter').innerHTML=years.map(y=>`<option value="${y}" ${+REDEMPTION_PERIOD.year===+y?'selected':''}>พ.ศ. ${+y+543}</option>`).join('');
   document.getElementById('rdMonthFilter').innerHTML=months.map(m=>`<option value="${m}" ${+REDEMPTION_PERIOD.month===+m?'selected':''}>${monthNames[m]}</option>`).join('');
-  const summary=isRedemptionNovemberSummary();
-  setRedemptionSummaryLayout(summary);
-  if(summary){renderRedemptionNovemberSummary();return;}
+  const summary=getRedemptionSummary();
+  setRedemptionSummaryLayout(Boolean(summary));
+  if(summary){renderRedemptionSummary(summary);return;}
   const rd=computeRedemption(redemptionViewRows());
   const rdPeriodRows=redemptionViewRows().filter(redemptionInPeriod);
   const rdProducts=[...new Set(rdPeriodRows.map(r=>r.product))].filter(Boolean);
