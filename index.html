@@ -1787,7 +1787,7 @@ footer{text-align:center;padding:20px;color:var(--muted);font-size:9px;border-to
         <div class="ed-field"><label>📆 ปี พ.ศ.</label><select id="edYear" class="ed-select" onchange="renderEmployeeDaily()"></select></div>
         <div class="ed-field"><label>🗓️ เดือน</label><select id="edMonth" class="ed-select" onchange="renderEmployeeDaily()"></select></div>
         <div class="ed-field search"><label>👤 เลือกพนักงาน</label><select id="edSearch" class="ed-select" onchange="renderEmployeeDaily()"><option value="all">พนักงานทั้งหมด</option></select></div>
-        <div class="ed-field"><label>🏆 จัดอันดับตาม</label><select id="edSort" class="ed-select" onchange="renderEmployeeDaily()"><option value="sales">ยอดขายสูงสุด</option><option value="orders">ออเดอร์สูงสุด</option><option value="salesPass">ผ่านเป้ายอดขายสูงสุด</option><option value="orderPass">ผ่านเป้าออเดอร์สูงสุด</option><option value="name">ชื่อ A–Z</option></select></div>
+        <div class="ed-field"><label>🏆 จัดอันดับตาม</label><select id="edSort" class="ed-select" onchange="renderEmployeeDaily()"><option value="sales">ยอดขายสูงสุด</option><option value="orders">ออเดอร์สูงสุด</option><option value="salesPass">ผ่านเป้ายอดขายสูงสุด</option><option value="orderPass">ผ่านเป้าออเดอร์สูงสุด</option><option value="achievement" hidden disabled>% บรรลุเป้าสูงสุด</option><option value="name">ชื่อ A–Z</option></select></div>
         <button class="ed-reset" onclick="resetEmployeeDaily()">↻ ล้างตัวกรอง</button>
       </div>
       <div class="ed-kpis" id="edKpis"></div>
@@ -1797,10 +1797,14 @@ footer{text-align:center;padding:20px;color:var(--muted);font-size:9px;border-to
       <div class="ed-section"><span>📊 ภาพเปรียบเทียบผลงาน</span><small>ยอดรวมและอัตราผ่านเป้าในมุมมองเดียว</small></div>
       <div class="ed-grid">
         <div class="ed-card"><div class="ed-card-title">💰 ยอดขายและออเดอร์รายพนักงาน</div><div class="ed-card-sub">แท่งสี = ยอดขาย · เส้น = จำนวนออเดอร์</div><canvas id="edPerformanceChart" style="max-height:330px"></canvas></div>
-        <div class="ed-card"><div class="ed-card-title">✅ อัตราผ่านเป้า</div><div class="ed-card-sub">เปรียบเทียบผ่านเป้าออเดอร์และยอดขาย</div><canvas id="edPassChart" style="max-height:330px"></canvas></div>
+        <div class="ed-card"><div class="ed-card-title" id="edPassTitle">✅ อัตราผ่านเป้า</div><div class="ed-card-sub" id="edPassSub">เปรียบเทียบผ่านเป้าออเดอร์และยอดขาย</div><canvas id="edPassChart" style="max-height:330px"></canvas></div>
       </div>
-      <div class="ed-section"><span>🔎 ตารางรายละเอียดและอันดับ</span><small>ผ่าน–ไม่ผ่านคำนวณจากจำนวนวันที่ปฏิบัติงาน</small></div>
-      <div class="ed-card"><div class="ed-table-wrap"><table class="ed-table"><thead><tr><th>อันดับ</th><th>พนักงาน</th><th>ออเดอร์รวม</th><th>ยอดขายรวม</th><th>ผ่านออเดอร์</th><th>ไม่ผ่านออเดอร์</th><th>ผ่านยอดขาย</th><th>ไม่ผ่านยอดขาย</th><th>% ผ่านออเดอร์</th><th>% ผ่านยอดขาย</th></tr></thead><tbody id="edTbody"></tbody></table></div></div>
+      <div class="ed-section"><span>🔎 ตารางรายละเอียดและอันดับ</span><small id="edTableSub">ผ่าน–ไม่ผ่านคำนวณจากจำนวนวันที่ปฏิบัติงาน</small></div>
+      <div class="ed-card"><div class="ed-table-wrap"><table class="ed-table"><thead id="edThead"><tr><th>อันดับ</th><th>พนักงาน</th><th>ออเดอร์รวม</th><th>ยอดขายรวม</th><th>ผ่านออเดอร์</th><th>ไม่ผ่านออเดอร์</th><th>ผ่านยอดขาย</th><th>ไม่ผ่านยอดขาย</th><th>% ผ่านออเดอร์</th><th>% ผ่านยอดขาย</th></tr></thead><tbody id="edTbody"></tbody></table></div></div>
+      <section id="edDailyDetails" hidden>
+        <div class="ed-section"><span>📅 ยอดขายและออเดอร์รายวัน</span><small>แสดงเฉพาะวันที่มีข้อมูลในรอบรายงาน</small></div>
+        <div class="ed-card"><div class="ed-table-wrap"><table class="ed-table"><thead id="edDailyHead"></thead><tbody id="edDailyBody"></tbody></table></div></div>
+      </section>
     </div></div>
 
     <!-- ═══ PAGE: MONTHLY TARGET & FORECAST ═══ -->
@@ -3388,7 +3392,7 @@ function renderAdminOrg(){
 /* ══════ EMPLOYEE DAILY PERFORMANCE ══════ */
 // Daily Target: supplied-source cumulative report through 25/10/2026.
 // Keep reports used by other menus unchanged.
-const EMPLOYEE_DAILY_VIEW_REPORTS={"2026-10":{"year":2026,"month":10,"label":"ตุลาคม 2569","range":"26/09/2026–25/10/2026","days":30,"teamWorkdays":176,"focusMetric":"order","orderTarget":100,"revenueTarget":33334,"targetNote":"26–29 ก.ย. ใช้เป้า 50%: 50 ออเดอร์ / 16,667 บาทต่อวัน","totalOrders":19292,"totalSales":6367343,"orderPassPct":66.67,"salesPassPct":62.5,"employees":[{"name":"Apple","orders":2454,"sales":795269,"orderPass":16,"orderFail":9,"salesPass":14,"salesFail":11},{"name":"Tiger","orders":2598,"sales":862948,"orderPass":17,"orderFail":8,"salesPass":16,"salesFail":9},{"name":"Deer","orders":2729,"sales":874408,"orderPass":19,"orderFail":6,"salesPass":18,"salesFail":7},{"name":"Namfon","orders":2702,"sales":896156,"orderPass":19,"orderFail":6,"salesPass":17,"salesFail":8},{"name":"Nueng","orders":3175,"sales":1048216,"orderPass":18,"orderFail":8,"salesPass":19,"salesFail":7},{"name":"Amm","orders":3125,"sales":1056713,"orderPass":22,"orderFail":4,"salesPass":21,"salesFail":5},{"name":"Pay","orders":2385,"sales":780873,"orderPass":11,"orderFail":13,"salesPass":10,"salesFail":14},{"name":"Pear","orders":124,"sales":52760,"orderPass":0,"orderFail":0,"salesPass":0,"salesFail":0,"pending":true}]},"2026-11":{"year":2026,"month":11,"label":"พฤศจิกายน 2569","range":"26/10/2026–25/11/2026","days":31,"teamWorkdays":184,"focusMetric":"order","orderTarget":100,"revenueTarget":27218,"targetNote":"เนยมีผลประเมิน 1 วัน","totalOrders":16692,"totalSales":5677099,"orderPassPct":22.56,"salesPassPct":47.56,"employees":[{"name":"Apple","orders":1381,"sales":449677,"orderPass":1,"orderFail":21,"salesPass":4,"salesFail":18},{"name":"Tiger","orders":1871,"sales":634201,"orderPass":1,"orderFail":26,"salesPass":7,"salesFail":20},{"name":"Deer","orders":1921,"sales":643371,"orderPass":3,"orderFail":24,"salesPass":10,"salesFail":17},{"name":"Namfon","orders":2551,"sales":900441,"orderPass":11,"orderFail":16,"salesPass":18,"salesFail":9},{"name":"Nueng","orders":2696,"sales":902800,"orderPass":13,"orderFail":13,"salesPass":19,"salesFail":7},{"name":"Amm","orders":2682,"sales":926163,"orderPass":11,"orderFail":16,"salesPass":21,"salesFail":6},{"name":"Pay","orders":2096,"sales":703107,"orderPass":3,"orderFail":24,"salesPass":10,"salesFail":17},{"name":"เนย","orders":1494,"sales":517339,"orderPass":0,"orderFail":1,"salesPass":0,"salesFail":1}]}};
+const EMPLOYEE_DAILY_VIEW_REPORTS={"2026-10":{"year":2026,"month":10,"label":"ตุลาคม 2569","range":"26/09/2026–25/10/2026","days":30,"teamWorkdays":176,"focusMetric":"order","orderTarget":100,"revenueTarget":33334,"targetNote":"26–29 ก.ย. ใช้เป้า 50%: 50 ออเดอร์ / 16,667 บาทต่อวัน","totalOrders":19292,"totalSales":6367343,"orderPassPct":66.67,"salesPassPct":62.5,"employees":[{"name":"Apple","orders":2454,"sales":795269,"orderPass":16,"orderFail":9,"salesPass":14,"salesFail":11},{"name":"Tiger","orders":2598,"sales":862948,"orderPass":17,"orderFail":8,"salesPass":16,"salesFail":9},{"name":"Deer","orders":2729,"sales":874408,"orderPass":19,"orderFail":6,"salesPass":18,"salesFail":7},{"name":"Namfon","orders":2702,"sales":896156,"orderPass":19,"orderFail":6,"salesPass":17,"salesFail":8},{"name":"Nueng","orders":3175,"sales":1048216,"orderPass":18,"orderFail":8,"salesPass":19,"salesFail":7},{"name":"Amm","orders":3125,"sales":1056713,"orderPass":22,"orderFail":4,"salesPass":21,"salesFail":5},{"name":"Pay","orders":2385,"sales":780873,"orderPass":11,"orderFail":13,"salesPass":10,"salesFail":14},{"name":"Pear","orders":124,"sales":52760,"orderPass":0,"orderFail":0,"salesPass":0,"salesFail":0,"pending":true}]},"2026-11":{"year":2026,"month":11,"label":"พฤศจิกายน 2569","range":"26/10/2026–25/11/2026","days":31,"teamWorkdays":184,"focusMetric":"order","orderTarget":100,"revenueTarget":27218,"targetNote":"เนยมีผลประเมิน 1 วัน","totalOrders":16692,"totalSales":5677099,"orderPassPct":22.56,"salesPassPct":47.56,"employees":[{"name":"Apple","orders":1381,"sales":449677,"orderPass":1,"orderFail":21,"salesPass":4,"salesFail":18},{"name":"Tiger","orders":1871,"sales":634201,"orderPass":1,"orderFail":26,"salesPass":7,"salesFail":20},{"name":"Deer","orders":1921,"sales":643371,"orderPass":3,"orderFail":24,"salesPass":10,"salesFail":17},{"name":"Namfon","orders":2551,"sales":900441,"orderPass":11,"orderFail":16,"salesPass":18,"salesFail":9},{"name":"Nueng","orders":2696,"sales":902800,"orderPass":13,"orderFail":13,"salesPass":19,"salesFail":7},{"name":"Amm","orders":2682,"sales":926163,"orderPass":11,"orderFail":16,"salesPass":21,"salesFail":6},{"name":"Pay","orders":2096,"sales":703107,"orderPass":3,"orderFail":24,"salesPass":10,"salesFail":17},{"name":"เนย","orders":1494,"sales":517339,"orderPass":0,"orderFail":1,"salesPass":0,"salesFail":1}]},"2026-12":{"year":2026,"month":12,"label":"ธันวาคม 2569","range":"26/11/2026–25/12/2026","teamTarget":6250000,"personTarget":781250,"dailyTarget":26042,"staff":[{"name":"เปิ้ล","role":"Lead","shift":"กะเช้า"},{"name":"หนึ่ง","role":"WFH","shift":"กะเช้า"},{"name":"เกอร์","shift":"กะเช้า"},{"name":"เดียร์","shift":"กะเช้า"},{"name":"แอ๋ม","role":"WFH","shift":"กะบ่าย"},{"name":"ป้าย","shift":"กะบ่าย"},{"name":"น้ำฝน","shift":"กะบ่าย"},{"name":"เนย","shift":"กะบ่าย"}],"daily":[{"date":"26/11/2026","values":[[107,36045],[148,53563],[135,53033],[0,0],[70,23227],[44,14597],[96,26993],[65,20196]]},{"date":"27/11/2026","values":[[62,23073],[122,43712],[100,35961],[147,53358],[59,20438],[97,28251],[61,20236],null]}]}};
 const ED_COLORS=['#7c3aed','#0891b2','#059669','#db2777','#f97316','#4f46e5','#0d9488','#d97706','#e11d48','#2563eb'];
 function initEmployeeDailyFilters(){
   const y=document.getElementById('edYear'),m=document.getElementById('edMonth');if(!y||!m)return;
@@ -3412,6 +3416,20 @@ function resetEmployeeDaily(){document.getElementById('edSearch').value='all';do
 function selectEmployeeDaily(name){document.getElementById('edSearch').value=name;renderEmployeeDaily();document.getElementById('edPeople').scrollIntoView({behavior:'smooth',block:'center'})}
 function renderEmployeeDaily(){
   const r=edReport();if(!r)return;
+  const monthlyMode=Boolean(r.personTarget);
+  const sortSelect=document.getElementById('edSort');
+  for(const option of sortSelect.options){
+    const isDailyPass=option.value==='orderPass'||option.value==='salesPass';
+    const isMonthlyAchievement=option.value==='achievement';
+    option.hidden=option.disabled=monthlyMode?isDailyPass:isMonthlyAchievement;
+  }
+  if(sortSelect.selectedOptions[0]?.disabled) sortSelect.value='sales';
+  document.getElementById('edDailyDetails').hidden=!monthlyMode;
+  if(monthlyMode){renderEmployeeMonthlyTarget(r);return;}
+  document.getElementById('edPassTitle').textContent='✅ อัตราผ่านเป้า';
+  document.getElementById('edPassSub').textContent='เปรียบเทียบผ่านเป้าออเดอร์และยอดขาย';
+  document.getElementById('edTableSub').textContent='ผ่าน–ไม่ผ่านคำนวณจากจำนวนวันที่ปฏิบัติงาน';
+  document.getElementById('edThead').innerHTML='<tr><th>อันดับ</th><th>พนักงาน</th><th>ออเดอร์รวม</th><th>ยอดขายรวม</th><th>ผ่านออเดอร์</th><th>ไม่ผ่านออเดอร์</th><th>ผ่านยอดขาย</th><th>ไม่ผ่านยอดขาย</th><th>% ผ่านออเดอร์</th><th>% ผ่านยอดขาย</th></tr>';
   const employeeSelect=document.getElementById('edSearch');
   const selectedEmployee=employeeSelect.value||'all';
   employeeSelect.innerHTML='<option value="all">พนักงานทั้งหมด</option>'+r.employees.map(e=>`<option value="${e.name}">${e.name}</option>`).join('');
@@ -3448,9 +3466,108 @@ function renderEmployeeDaily(){
     const op=e.orderPass/Math.max(1,e.orderPass+e.orderFail)*100,sp=e.salesPass/Math.max(1,e.salesPass+e.salesFail)*100;
     return `<tr><td><span class="ed-rank ${i<3?'top':''}">${i<3?MED[i]:i+1}</span></td><td class="name">${e.name}</td><td class="orders">${fmtN(e.orders)}</td><td class="sales">${fmtB(e.sales)}</td><td><span class="ed-pill pass">${e.orderPass} วัน</span></td><td><span class="ed-pill fail">${e.orderFail} วัน</span></td><td><span class="ed-pill pass">${e.salesPass} วัน</span></td><td><span class="ed-pill fail">${e.salesFail} วัน</span></td><td>${e.pending?'รอผล':fmtPct(op,1)}</td><td>${e.pending?'รอผล':fmtPct(sp,1)}</td></tr>`
   }).join(''):'<tr><td class="ed-empty" colspan="10">ไม่พบข้อมูลตามตัวกรอง</td></tr>';
+  renderEmployeeOrdersChart(rows);
+  const labels=rows.map(e=>e.name);
+  mkChart('edPassChart',{type:'bar',data:{labels,datasets:[{label:'ผ่านออเดอร์ %',data:rows.map(e=>e.pending?null:e.orderPass/Math.max(1,e.orderPass+e.orderFail)*100),backgroundColor:'#6366f1d9',borderRadius:6},{label:'ผ่านยอดขาย %',data:rows.map(e=>e.pending?null:e.salesPass/Math.max(1,e.salesPass+e.salesFail)*100),backgroundColor:'#10b981d9',borderRadius:6}]},options:{indexAxis:'y',responsive:true,plugins:{legend:{labels:{usePointStyle:true,font:{weight:'bold'}}}},scales:{x:{min:0,max:100,grid:{color:GR},ticks:{callback:v=>v+'%'}},y:{grid:{display:false},ticks:{font:{weight:'bold'}}}}}});
+}
+function renderEmployeeOrdersChart(rows){
   const labels=rows.map(e=>e.name),colors=rows.map((_,i)=>ED_COLORS[i%ED_COLORS.length]);
   mkChart('edPerformanceChart',{data:{labels,datasets:[{type:'bar',label:'ยอดขาย (บาท)',data:rows.map(e=>e.sales),backgroundColor:colors.map(c=>c+'d9'),borderColor:colors,borderWidth:1,borderRadius:8,yAxisID:'y'},{type:'line',label:'ออเดอร์',data:rows.map(e=>e.orders),borderColor:'#f59e0b',backgroundColor:'#f59e0b',pointBackgroundColor:'#fff',pointBorderColor:'#f59e0b',pointBorderWidth:3,pointRadius:5,tension:.3,yAxisID:'y1'}]},options:{responsive:true,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{usePointStyle:true,font:{weight:'bold'}}}},scales:{x:{grid:{display:false},ticks:{font:{weight:'bold'}}},y:{beginAtZero:true,grid:{color:GR},ticks:{callback:v=>'฿'+(v/1000)+'K'}},y1:{beginAtZero:true,position:'right',grid:{drawOnChartArea:false}}}}});
-  mkChart('edPassChart',{type:'bar',data:{labels,datasets:[{label:'ผ่านออเดอร์ %',data:rows.map(e=>e.pending?null:e.orderPass/Math.max(1,e.orderPass+e.orderFail)*100),backgroundColor:'#6366f1d9',borderRadius:6},{label:'ผ่านยอดขาย %',data:rows.map(e=>e.pending?null:e.salesPass/Math.max(1,e.salesPass+e.salesFail)*100),backgroundColor:'#10b981d9',borderRadius:6}]},options:{indexAxis:'y',responsive:true,plugins:{legend:{labels:{usePointStyle:true,font:{weight:'bold'}}}},scales:{x:{min:0,max:100,grid:{color:GR},ticks:{callback:v=>v+'%'}},y:{grid:{display:false},ticks:{font:{weight:'bold'}}}}}});
+}
+function renderEmployeeMonthlyTarget(report){
+  const employees=report.staff.map((person,index)=>{
+    const totals=report.daily.reduce((sum,day)=>{
+      const values=day.values[index];
+      if(values){
+        sum.orders+=values[0];
+        sum.sales+=values[1];
+      }
+      return sum;
+    },{orders:0,sales:0});
+    return {...person,index,...totals,achievement:totals.sales/report.personTarget*100};
+  });
+  const team=employees.reduce((sum,person)=>({
+    orders:sum.orders+person.orders,sales:sum.sales+person.sales
+  }),{orders:0,sales:0});
+  const teamAchievement=team.sales/report.teamTarget*100;
+  const latestDate=report.daily.at(-1)?.date;
+  const employeeSelect=document.getElementById('edSearch');
+  const selected=employeeSelect.value;
+  employeeSelect.innerHTML='<option value="all">พนักงานทั้งหมด</option>'+employees.map(person=>`<option value="${person.name}">${person.name}</option>`).join('');
+  employeeSelect.value=employees.some(person=>person.name===selected)?selected:'all';
+  const sorters={
+    sales:(a,b)=>b.sales-a.sales,
+    orders:(a,b)=>b.orders-a.orders,
+    achievement:(a,b)=>b.achievement-a.achievement,
+    name:(a,b)=>a.name.localeCompare(b.name,'th')
+  };
+  const sort=document.getElementById('edSort').value;
+  const ranked=[...employees].sort(sorters[sort]||sorters.sales);
+  const rows=ranked.filter(person=>employeeSelect.value==='all'||person.name===employeeSelect.value);
+  const remaining=(target,sales)=>Math.max(0,target-sales);
+
+  document.getElementById('edPeriod').textContent=
+    `รอบรายงาน ${report.range}${latestDate?' · ข้อมูลถึง '+latestDate:''} · เป้ารายวัน ${fmtB(report.dailyTarget)}/คน`;
+  const kpis=[
+    ['📦','ออเดอร์สะสม',fmtN(team.orders),`ข้อมูล ${report.daily.length} วัน`,'#4f46e5'],
+    ['💰','ยอดขายสะสม',fmtB(team.sales),`ทีมงาน ${employees.length} คน`,'#db2777'],
+    ['🎯','เป้ารายเดือนทีม',fmtB(report.teamTarget),`เป้ารายเดือน ${fmtB(report.personTarget)}/คน`,'#0891b2'],
+    ['📈','บรรลุเป้าทีม',fmtPct(teamAchievement,2),'ยอดขายสะสมเทียบเป้ารายเดือน','#059669'],
+    ['🏁','ยอดที่ต้องทำเพิ่ม',fmtB(remaining(report.teamTarget,team.sales)),'เพื่อถึงเป้ารายเดือนทีม','#f97316']
+  ];
+  document.getElementById('edKpis').innerHTML=kpis.map(k=>`<div class="ed-kpi" style="--ec:${k[4]}"><div class="ed-kpi-ic">${k[0]}</div><span>${k[1]}</span><b>${k[2]}</b><small>${k[3]}</small></div>`).join('');
+  const leader=[...employees].sort(sorters.sales)[0];
+  document.getElementById('edHighlights').innerHTML=
+    `<div class="ed-winner"><strong>🏆 ยอดขายสะสมสูงสุด</strong><p><span class="big">${leader.name}</span> ${fmtB(leader.sales)} · บรรลุ ${fmtPct(leader.achievement,2)}</p></div>
+     <div class="ed-focus"><strong>🎯 เป้ายอดขายต่อคน</strong><p><span class="big">${fmtB(report.personTarget)}</span> ต่อรอบ · ${fmtB(report.dailyTarget)} ต่อวัน</p></div>`;
+
+  document.getElementById('edPeople').innerHTML=rows.map(person=>{
+    const rank=ranked.indexOf(person)+1;
+    const color=ED_COLORS[(rank-1)%ED_COLORS.length];
+    const assignment=[person.role,person.shift].filter(Boolean).join(' · ');
+    return `<article class="ed-person" style="--ec:${color}" onclick="selectEmployeeDaily('${person.name}')">
+      <span class="ed-person-rank">#${rank}</span><div class="ed-person-name">${person.name}</div>
+      <div class="ed-person-orders">${assignment}</div><div class="ed-person-sales">${fmtB(person.sales)}</div>
+      <div class="ed-person-orders">📦 ${fmtN(person.orders)} ออเดอร์</div>
+      <div class="ed-pass-row"><div class="ed-pass order"><span>บรรลุเป้ารายเดือน</span><b>${fmtPct(person.achievement,2)}</b></div>
+      <div class="ed-pass"><span>ยอดที่ต้องทำเพิ่ม</span><b>${fmtB(remaining(report.personTarget,person.sales))}</b></div></div></article>`;
+  }).join('');
+
+  document.getElementById('edTableSub').textContent='เป้ารายเดือนต่อคนและยอดที่ต้องทำเพิ่ม';
+  document.getElementById('edThead').innerHTML='<tr><th>อันดับ</th><th>พนักงาน</th><th>กะ</th><th>ออเดอร์สะสม</th><th>ยอดขายสะสม</th><th>เป้ารายเดือน</th><th>ยอดที่ต้องทำเพิ่ม</th><th>% บรรลุเป้า</th></tr>';
+  document.getElementById('edTbody').innerHTML=rows.map(person=>{
+    const rank=ranked.indexOf(person)+1;
+    return `<tr><td><span class="ed-rank ${rank<=3?'top':''}">${rank<=3?MED[rank-1]:rank}</span></td>
+      <td class="name">${person.name}${person.role?' · '+person.role:''}</td><td>${person.shift}</td>
+      <td class="orders">${fmtN(person.orders)}</td><td class="sales">${fmtB(person.sales)}</td>
+      <td>${fmtB(report.personTarget)}</td><td>${fmtB(remaining(report.personTarget,person.sales))}</td>
+      <td>${fmtPct(person.achievement,2)}</td></tr>`;
+  }).join('');
+
+  document.getElementById('edPassTitle').textContent='✅ % บรรลุเป้ารายเดือน';
+  document.getElementById('edPassSub').textContent='ยอดขายสะสมเทียบเป้ารายเดือนของแต่ละคน';
+  renderEmployeeOrdersChart(rows);
+  mkChart('edPassChart',{
+    type:'bar',
+    data:{labels:rows.map(person=>person.name),datasets:[{
+      label:'% บรรลุเป้า',data:rows.map(person=>person.achievement),backgroundColor:'#10b981d9',borderRadius:6
+    }]},
+    options:{indexAxis:'y',responsive:true,plugins:{legend:{labels:{usePointStyle:true,font:{weight:'bold'}}}},
+      scales:{x:{min:0,suggestedMax:100,grid:{color:GR},ticks:{callback:v=>v+'%'}},y:{grid:{display:false},ticks:{font:{weight:'bold'}}}}}
+  });
+
+  const displayTotals=employeeSelect.value==='all';
+  const columns=displayTotals?[...employees,{name:'รวมทีม'}]:rows;
+  document.getElementById('edDailyHead').innerHTML=
+    `<tr><th rowspan="2">วันที่</th>${columns.map(person=>`<th colspan="2">${person.name}</th>`).join('')}</tr>
+     <tr>${columns.map(()=>'<th>ออเดอร์</th><th>ยอดขาย</th>').join('')}</tr>`;
+  document.getElementById('edDailyBody').innerHTML=report.daily.map(day=>{
+    const dailyTeam=day.values.reduce((sum,value)=>value?[sum[0]+value[0],sum[1]+value[1]]:sum,[0,0]);
+    return `<tr><td class="name">${day.date}</td>${columns.map(person=>{
+      const values=person.index===undefined?dailyTeam:day.values[person.index];
+      return values?`<td>${fmtN(values[0])}</td><td>${fmtB(values[1])}</td>`:'<td>—</td><td>—</td>';
+    }).join('')}</tr>`;
+  }).join('');
 }
 function openOrgEditor(id){
   const people=currentOrgPeople(),p=id?people.find(x=>x.id===id):null;ORG_EDIT_ID=p?p.id:null;ORG_NEW_PHOTO=p?p.photo:ORG_FALLBACK;
