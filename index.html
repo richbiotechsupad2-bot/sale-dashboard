@@ -672,6 +672,13 @@ footer{text-align:center;padding:20px;color:var(--muted);font-size:9px;border-to
 #pg-daily .ed-table td.orders{font-size:15px!important;font-weight:900!important;color:#4f46e5!important}
 #pg-daily .ed-rank{width:34px;height:34px;font-size:13px;font-weight:900}
 #pg-daily .ed-pill{min-width:72px;padding:6px 10px;font-size:12px!important;font-weight:900!important}
+#pg-daily .ed-podium-1{--podium-surface:#fff3ca;--podium-accent:#c88710;--podium-ink:#754504;--podium-badge:#f9d16a}
+#pg-daily .ed-podium-2{--podium-surface:#edf2f9;--podium-accent:#8397b7;--podium-ink:#344966;--podium-badge:#d5e0ef}
+#pg-daily .ed-podium-3{--podium-surface:#fff0e7;--podium-accent:#bd7954;--podium-ink:#793c25;--podium-badge:#f2c8b1}
+#pg-daily .ed-table tbody .ed-podium{background:linear-gradient(90deg,var(--podium-surface),#fff 135%)}
+#pg-daily .ed-podium td:first-child{box-shadow:inset 4px 0 var(--podium-accent)}
+#pg-daily .ed-podium .ed-rank{color:var(--podium-ink);background:linear-gradient(155deg,var(--podium-surface),var(--podium-badge));border:1px solid var(--podium-accent)}
+#pg-daily .ed-podium .ed-achievement{display:inline-block;min-width:68px;padding:5px 10px;border-radius:999px;background:var(--podium-badge);color:var(--podium-ink);font-weight:900}
 #edDailyDetails .ed-table th{background:var(--ed-daily-color,#475569)}
 #edDailyDetails .ed-table td{background:color-mix(in srgb,var(--ed-daily-color,#475569) 8%,white)}
 #edDailyDetails .ed-table tr:nth-child(even) td{background:color-mix(in srgb,var(--ed-daily-color,#475569) 13%,white)}
@@ -3542,11 +3549,12 @@ function renderEmployeeMonthlyTarget(report){
   document.getElementById('edThead').innerHTML='<tr><th>อันดับ</th><th>พนักงาน</th><th>กะ</th><th>ออเดอร์สะสม</th><th>ยอดขายสะสม</th><th>เป้ารายเดือน</th><th>ยอดที่ต้องทำเพิ่ม</th><th>% บรรลุเป้า</th></tr>';
   document.getElementById('edTbody').innerHTML=rows.map(person=>{
     const rank=ranked.indexOf(person)+1;
-    return `<tr><td><span class="ed-rank ${rank<=3?'top':''}">${rank<=3?MED[rank-1]:rank}</span></td>
+    const podiumClass=rank<=3?` class="ed-podium ed-podium-${rank}"`:'';
+    return `<tr${podiumClass}><td><span class="ed-rank">${rank}</span></td>
       <td class="name">${person.name}${person.role?' · '+person.role:''}</td><td>${person.shift}</td>
       <td class="orders">${fmtN(person.orders)}</td><td class="sales">${fmtB(person.sales)}</td>
       <td>${fmtB(report.personTarget)}</td><td>${fmtB(remaining(report.personTarget,person.sales))}</td>
-      <td>${fmtPct(person.achievement,2)}</td></tr>`;
+      <td><span class="ed-achievement">${fmtPct(person.achievement,2)}</span></td></tr>`;
   }).join('');
 
   document.getElementById('edPassTitle').textContent='✅ % บรรลุเป้ารายเดือน';
