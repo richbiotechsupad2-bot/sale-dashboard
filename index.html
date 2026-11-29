@@ -4862,7 +4862,10 @@ function salesOrdersReportRows(){
 }
 
 // November cumulative report for the Sales & Orders page.
-const SO_NOVEMBER_REPORT_RANGE='26/10/2026–25/11/2026';
+const SALES_ORDER_REPORT_RANGES={
+  '2026-11':'26/10/2026–25/11/2026',
+  '2026-12':'26/11/2026–28/11/2026',
+};
 const SO_NOVEMBER_REPORT_ROWS=[
   ['Nueng','hv',232,120358],
   ['Amm','hv',236,106354],
@@ -4898,8 +4901,46 @@ const SO_NOVEMBER_REPORT_ROWS=[
   ['Apple','jk',280,109400]
 ].map(([employee,brand,orders,revenue])=>({y:2026,mo:11,d:25,employee,brand,orders,revenue}));
 
+// December cycle, cumulative through 28 November. mo is the report month.
+const SO_DECEMBER_REPORT_ROWS=[
+  ['Nueng','hv',31,14959],
+  ['Amm','hv',12,6628],
+  ['Namfon','hv',44,15166],
+  ['Pay','hv',25,12045],
+  ['Deer','hv',22,12288],
+  ['Tiger','hv',28,13792],
+  ['เนย','hv',1,529],
+  ['Apple','hv',21,8089],
+  ['Nueng','tl',44,18496],
+  ['Amm','tl',16,4943],
+  ['Namfon','tl',41,16439],
+  ['Pay','tl',15,4155],
+  ['Deer','tl',24,12015],
+  ['Tiger','tl',76,29942],
+  ['เนย','tl',30,10630],
+  ['Apple','tl',35,12674],
+  ['Nueng','wolf',159,45849],
+  ['Amm','wolf',63,17436],
+  ['Namfon','wolf',165,43755],
+  ['Pay','wolf',132,35826],
+  ['Deer','wolf',137,37252],
+  ['Tiger','wolf',169,47120],
+  ['เนย','wolf',52,15608],
+  ['Apple','wolf',118,37212],
+  ['Nueng','jk',72,26350],
+  ['Amm','jk',38,14400],
+  ['Namfon','jk',51,18700],
+  ['Pay','jk',49,18600],
+  ['Deer','jk',29,12400],
+  ['Tiger','jk',106,40200],
+  ['เนย','jk',27,10300],
+  ['Apple','jk',105,38250]
+].map(([employee,brand,orders,revenue])=>({y:2026,mo:12,d:28,employee,brand,orders,revenue}));
+
 function salesOrdersViewRows(){
-  return salesOrdersReportRows().filter(r=>!(r.y===2026&&r.mo===11)).concat(SO_NOVEMBER_REPORT_ROWS);
+  return salesOrdersReportRows()
+    .filter(r=>!SALES_ORDER_REPORT_RANGES[`${r.y}-${String(r.mo).padStart(2,'0')}`])
+    .concat(SO_NOVEMBER_REPORT_ROWS,SO_DECEMBER_REPORT_ROWS);
 }
 
 function computeSO(sourceRows=salesOrdersReportRows(), view=SO_VIEW){
@@ -5256,7 +5297,8 @@ function renderSales(){
   renderHeaderStats();
   const yearSel=document.getElementById('soYearFilter'),monthSel=document.getElementById('soMonthFilter'),brandSel=document.getElementById('soBrandFilter'),empSel=document.getElementById('soEmployeeFilter');
   const reportPeriods=[
-    {value:'2026-11',label:'พฤศจิกายน 2569',range:SO_NOVEMBER_REPORT_RANGE},
+    {value:'2026-12',label:'ธันวาคม 2569',range:SALES_ORDER_REPORT_RANGES['2026-12']},
+    {value:'2026-11',label:'พฤศจิกายน 2569',range:SALES_ORDER_REPORT_RANGES['2026-11']},
     {value:'2026-10',label:'ตุลาคม 2569',range:'26/09/2026–25/10/2026'},
     {value:'2026-09',label:'กันยายน 2569',range:'26/08/2026–25/09/2026'},
     {value:'2026-08',label:'สิงหาคม 2569',range:'26/07/2026–25/08/2026'},
@@ -5860,6 +5902,7 @@ function selectOptions(items,value,allLabel){
 }
 function executiveReportPeriods(){
   return [...new Set([
+    ...Object.keys(SALES_ORDER_REPORT_RANGES),
     ...Object.keys(EMPLOYEE_DAILY_VIEW_REPORTS),
     ...Object.keys(MONTHLY_OVERVIEW_VIEW_DATA),
     ...Object.keys(REDEMPTION_SUMMARIES),
@@ -5939,7 +5982,9 @@ function renderLeaderboard(){
   renderHeaderStats();
   const salesRows=salesOrdersViewRows(),rd=executiveRedemption();
   renderExecutiveToolbar('leaderboard-toolbar',salesRows,rd.candidates);
-  const leaderboardRange=(+STATE.year===2026&&+STATE.month===11)?SO_NOVEMBER_REPORT_RANGE:(String(STATE.year)==='2026'&&String(STATE.month)==='8')?'26/07/2026–25/08/2026':currentDailyReportRange();
+  const leaderboardPeriodKey=`${STATE.year}-${String(STATE.month).padStart(2,'0')}`;
+  const leaderboardRange=SALES_ORDER_REPORT_RANGES[leaderboardPeriodKey]||
+    (leaderboardPeriodKey==='2026-08'?'26/07/2026–25/08/2026':currentDailyReportRange());
   document.getElementById('leaderboardReportPeriod').textContent=leaderboardRange?`รอบรายงาน ${leaderboardRange}`:'ข้อมูลรวมตามตัวกรอง';
   const so=executiveSales(salesRows),selectedGP=computeGP();
   let gp=selectedGP,gpPeriodLabel=executivePeriodLabel();
@@ -5999,7 +6044,7 @@ function renderDashboard(){
   const salesRows=salesOrdersViewRows();
   const rd=executiveRedemption();
   renderExecutiveToolbar('dashboard-toolbar',salesRows,rd.candidates);
-  const dashboardReportPeriods={'2026-11':SO_NOVEMBER_REPORT_RANGE,'2026-08':'26/07/2026–23/08/2026','2026-07':'26/06/2026–25/07/2026','2026-06':'26/05/2026–25/06/2026','2026-05':'26/04/2026–25/05/2026','2026-04':'26/03/2026–25/04/2026','2026-03':'26/02/2026–25/03/2026','2026-02':'26/01/2026–25/02/2026','2026-01':'26/12/2025–25/01/2026'};
+  const dashboardReportPeriods={...SALES_ORDER_REPORT_RANGES,'2026-08':'26/07/2026–23/08/2026','2026-07':'26/06/2026–25/07/2026','2026-06':'26/05/2026–25/06/2026','2026-05':'26/04/2026–25/05/2026','2026-04':'26/03/2026–25/04/2026','2026-03':'26/02/2026–25/03/2026','2026-02':'26/01/2026–25/02/2026','2026-01':'26/12/2025–25/01/2026'};
   const dashboardPeriodKey=STATE.year!=='all'&&STATE.month!=='all'?`${STATE.year}-${String(STATE.month).padStart(2,'0')}`:'';
   const dashboardRange=dashboardReportPeriods[dashboardPeriodKey]||'';
   document.getElementById('hubReportPeriod').textContent=dashboardRange?`รอบรายงาน ${dashboardRange}`:'ข้อมูลรวมตามตัวกรอง';
