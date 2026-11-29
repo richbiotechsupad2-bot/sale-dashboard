@@ -3436,6 +3436,9 @@ function edReport(){
   initEmployeeDailyFilters();
   const y=Number(document.getElementById('edYear').value),m=Number(document.getElementById('edMonth').value);
   const key=`${y}-${String(m).padStart(2,'0')}`;
+  return employeeDailyReport(key);
+}
+function employeeDailyReport(key){
   return EMPLOYEE_DAILY_VIEW_REPORTS[key]||EMPLOYEE_DAILY_REPORTS[key];
 }
 function resetEmployeeDaily(){document.getElementById('edSearch').value='all';document.getElementById('edSort').value='sales';renderEmployeeDaily()}
@@ -4771,7 +4774,9 @@ function showPage(id){
   if((id==='pg-dashboard'||id==='pg-insight')&&!inited[id]){
     const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Bangkok',year:'numeric',month:'numeric'}).formatToParts(new Date());
     const year=Number(parts.find(p=>p.type==='year').value),month=Number(parts.find(p=>p.type==='month').value);
-    const years=getAvailableYears(),selectedYear=years.includes(year)?year:years[0],months=getAvailableMonths(selectedYear);
+    const years=id==='pg-dashboard'?executiveReportYears():getAvailableYears();
+    const selectedYear=years.includes(year)?year:years[0];
+    const months=id==='pg-dashboard'?executiveReportMonths(selectedYear):getAvailableMonths(selectedYear);
     const selectedMonth=selectedYear===year&&months.includes(month)?month:months[months.length-1];
     if(selectedYear&&selectedMonth){STATE.year=String(selectedYear);STATE.month=String(selectedMonth);STATE.brand='all';STATE.empA='all';STATE.empB='all';populateYearOptions();populateMonthOptions();refreshChips();}
   }
@@ -4857,6 +4862,7 @@ function salesOrdersReportRows(){
 }
 
 // November cumulative report for the Sales & Orders page.
+const SO_NOVEMBER_REPORT_RANGE='26/10/2026–25/11/2026';
 const SO_NOVEMBER_REPORT_ROWS=[
   ['Nueng','hv',232,120358],
   ['Amm','hv',236,106354],
@@ -4896,7 +4902,7 @@ function salesOrdersViewRows(){
   return salesOrdersReportRows().filter(r=>!(r.y===2026&&r.mo===11)).concat(SO_NOVEMBER_REPORT_ROWS);
 }
 
-function computeSO(sourceRows=salesOrdersReportRows()){
+function computeSO(sourceRows=salesOrdersReportRows(), view=SO_VIEW){
   const brands=STATE.brand==='all'?DATA.brandMeta:[brandOf(STATE.brand)];
   const brandKeys=new Set(brands.map(b=>b.k));
   const periodNamed=sourceRows.filter(r=>r.employee&&brandKeys.has(r.brand)&&inPeriod(r.y,r.mo));
@@ -4909,9 +4915,9 @@ function computeSO(sourceRows=salesOrdersReportRows()){
     let ord=0,rev=0;const byBrand={};brands.forEach(b=>byBrand[b.k]=0);
     rs.forEach(r=>{ord+=r.orders;rev+=r.revenue;byBrand[r.brand]+=r.revenue;});
     return{name,ord,rev,avgOrder:ord?Math.round(rev/ord):0,byBrand};
-  }).filter(r=>r.ord>=SO_VIEW.minOrders&&r.rev>=SO_VIEW.minRevenue);
+  }).filter(r=>r.ord>=view.minOrders&&r.rev>=view.minRevenue);
   const sorters={revenue:(a,b)=>b.rev-a.rev,orders:(a,b)=>b.ord-a.ord,average:(a,b)=>b.avgOrder-a.avgOrder,name:(a,b)=>a.name.localeCompare(b.name)};
-  const sortRev=[...rows].sort(sorters[SO_VIEW.sort]||sorters.revenue);
+  const sortRev=[...rows].sort(sorters[view.sort]||sorters.revenue);
   const totalOrd=sum(rows.map(r=>r.ord)),totalRev=sum(rows.map(r=>r.rev));
   const visibleNames=new Set(rows.map(r=>r.name));
   const brandTotals=brands.map(b=>{
@@ -5250,7 +5256,7 @@ function renderSales(){
   renderHeaderStats();
   const yearSel=document.getElementById('soYearFilter'),monthSel=document.getElementById('soMonthFilter'),brandSel=document.getElementById('soBrandFilter'),empSel=document.getElementById('soEmployeeFilter');
   const reportPeriods=[
-    {value:'2026-11',label:'พฤศจิกายน 2569',range:'26/10/2026–25/11/2026'},
+    {value:'2026-11',label:'พฤศจิกายน 2569',range:SO_NOVEMBER_REPORT_RANGE},
     {value:'2026-10',label:'ตุลาคม 2569',range:'26/09/2026–25/10/2026'},
     {value:'2026-09',label:'กันยายน 2569',range:'26/08/2026–25/09/2026'},
     {value:'2026-08',label:'สิงหาคม 2569',range:'26/07/2026–25/08/2026'},
@@ -5612,12 +5618,15 @@ const MONTHLY_FORECAST_DATA={
 const MONTHLY_OVERVIEW_VIEW_DATA={"2026-10":{"year":2026,"month":10,"label":"ตุลาคม 2569","range":"26 กันยายน – 25 ตุลาคม 2569","periodDays":30,"dailyTarget":233333,"summaryTarget":6533335,"summaryActual":6357697,"displayPct":97.31,"dailyTargets":[116667,116667,116667,116667,233333,233333,233333,233333,233333,233333,233333,233333,233333,233333,233333,233333,233333,233333,233333,233333,233333,233333,233333,233333,233333,233333,233333,233333,233333,233333],"brandTargetFactors":[0.5,0.5,0.5,0.5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"dailyTargetNote":"26–29 ก.ย. ใช้เป้ารวม 116,667 บาท/วัน · เป้าปกติ 233,333 บาท/วัน","brands":[{"key":"hv","name":"HEAVEN PLUS","icon":"⭐","color":"#d97706","target":653352,"actual":728152,"passDays":16,"dailyTarget":23334,"displayPct":111.45},{"key":"tl","name":"THE LORD","icon":"👑","color":"#dc2626","target":1960000,"actual":1789264,"passDays":10,"dailyTarget":70000,"displayPct":91.29},{"key":"wolf","name":"WOLF+","icon":"🐺","color":"#7c3aed","target":2986674,"actual":2670581,"passDays":5,"dailyTarget":106667,"displayPct":89.42},{"key":"jk","name":"JK","icon":"🎯","color":"#059669","target":933352,"actual":1169700,"passDays":27,"dailyTarget":33334,"displayPct":125.32}],"rows":[["26/09/69",8717,35095,48180,19250],["27/09/69",20799,64184,116268,35200],["28/09/69",27128,50684,81794,28900],["29/09/69",32969,69122,87578,32150],["30/09/69",31287,69141,88533,32050],["01/10/69",37019,65460,97993,29250],["02/10/69",24193,54978,106959,40700],["03/10/69",20983,72207,96622,41150],["04/10/69",21826,46817,97456,40050],["05/10/69",22674,84280,107921,44400],["06/10/69",26839,82067,103854,41500],["07/10/69",34169,71963,104030,46550],["08/10/69",25132,58272,98377,42350],["09/10/69",25083,66148,88155,40450],["10/10/69",18090,60034,93831,40250],["11/10/69",19427,54932,80525,35050],["12/10/69",28860,66790,96977,42600],["13/10/69",24129,48373,88330,42400],["14/10/69",24299,71304,88541,45050],["15/10/69",17040,47971,80374,46700],["16/10/69",22144,52023,78053,37750],["17/10/69",22138,55270,90156,43450],["18/10/69",22179,48418,83253,43200],["19/10/69",29902,70712,93720,27450],["20/10/69",18572,62679,89901,40300],["21/10/69",28335,55332,97635,42050],["22/10/69",28799,53214,84433,44550],["23/10/69",25286,52916,74329,44200],["24/10/69",16887,44463,84520,40300],["25/10/69",23247,54415,42283,40450]]},"2026-11":{"year":2026,"month":11,"label":"พฤศจิกายน 2569","range":"26 ตุลาคม – 25 พฤศจิกายน 2569","periodDays":31,"dailyTarget":217742,"summaryTarget":6750000,"summaryActual":5844457,"displayPct":86.58,"brands":[{"key":"hv","name":"HEAVEN PLUS","icon":"⭐","color":"#d97706","target":750000,"actual":653552,"passDays":8,"dailyTarget":24194,"displayPct":87.14},{"key":"tl","name":"THE LORD","icon":"👑","color":"#dc2626","target":1900000,"actual":1384309,"passDays":1,"dailyTarget":61290,"displayPct":72.86},{"key":"wolf","name":"WOLF+","icon":"🐺","color":"#7c3aed","target":2900000,"actual":2308879,"passDays":2,"dailyTarget":93549,"displayPct":79.62},{"key":"jk","name":"JK","icon":"🎯","color":"#059669","target":1200000,"actual":1287200,"passDays":16,"dailyTarget":39710,"displayPct":107.27}],"rows":[["26/10/69",18379,53109,67488,41150],["27/10/69",17489,50739,76110,33800],["28/10/69",29722,57448,93099,40900],["29/10/69",20764,53589,66324,37650],["30/10/69",22450,46949,64533,28400],["31/10/69",20903,54057,102049,32050],["01/11/69",15610,33930,56751,26500],["02/11/69",27837,73413,77450,33300],["03/11/69",17090,55567,67906,30400],["04/11/69",21150,51887,57555,34650],["05/11/69",23552,50482,74109,40900],["06/11/69",21737,55008,72266,35050],["07/11/69",20960,44607,68983,41100],["08/11/69",18420,38130,77758,37300],["09/11/69",23587,47521,75831,30900],["10/11/69",27483,38490,79153,37150],["11/11/69",19532,44514,78772,36300],["12/11/69",17619,43222,74842,37150],["13/11/69",17208,42840,46769,48650],["14/11/69",19563,38488,75237,51000],["15/11/69",16305,42815,69493,38300],["16/11/69",19903,29498,88441,58100],["17/11/69",34503,45473,87905,63100],["18/11/69",18156,49993,87905,53000],["19/11/69",17100,47365,86511,61050],["20/11/69",38315,40283,92144,64350],["21/11/69",12927,37689,85053,46500],["22/11/69",23220,39292,85831,59450],["23/11/69",26296,43757,96231,54400],["24/11/69",25772,34154,76380,54650],["25/11/69",28059,37255,79353,65850]],"dailyStatusOverrides":{"20/11/69":false}},"2026-12":{"year":2026,"month":12,"label":"ธันวาคม 2569","range":"26 พฤศจิกายน – 27 พฤศจิกายน 2569","periodDays":30,"dailyTarget":208333,"summaryTarget":6250000,"summaryActual":447324,"displayPct":7.16,"brands":[{"key":"hv","name":"HEAVEN PLUS","icon":"⭐","color":"#d97706","target":750000,"actual":57407,"passDays":2,"dailyTarget":25000,"displayPct":7.65},{"key":"tl","name":"THE LORD","icon":"👑","color":"#dc2626","target":1500000,"actual":75629,"passDays":0,"dailyTarget":50000,"displayPct":5.04},{"key":"wolf","name":"WOLF+","icon":"🐺","color":"#7c3aed","target":2500000,"actual":190238,"passDays":2,"dailyTarget":83333,"displayPct":7.61},{"key":"jk","name":"JK","icon":"🎯","color":"#059669","target":1500000,"actual":124050,"passDays":2,"dailyTarget":50000,"displayPct":8.27}],"rows":[["26/11/69",26255,40995,89834,62450],["27/11/69",31152,34634,100404,61600]]}};
 function setMfPeriod(){renderMonthly();}
 function mfMoney(v){return Number(v||0).toLocaleString('th-TH')+' บาท';}
+function monthlyOverviewReport(key){
+  return MONTHLY_OVERVIEW_VIEW_DATA[key]||MONTHLY_FORECAST_DATA[key];
+}
 function renderMonthly(){
   renderHeaderStats();
   const year=document.getElementById('mfYear')?.value||'2026';
   const month=document.getElementById('mfMonth')?.value||'8';
   const periodKey=`${year}-${String(month).padStart(2,'0')}`;
-  const data=MONTHLY_OVERVIEW_VIEW_DATA[periodKey]||MONTHLY_FORECAST_DATA[periodKey];
+  const data=monthlyOverviewReport(periodKey);
   const content=document.getElementById('mfContent'),empty=document.getElementById('mfEmpty');
   if(!data){content.style.display='none';empty.style.display='block';document.getElementById('mfTitle').textContent='📅 Monthly & Forecast';document.getElementById('mfRange').textContent='เลือกปีและเดือนที่ต้องการดูรายงาน';document.getElementById('mfHeroStatus').textContent='⏳ รอข้อมูล';document.getElementById('mfHeroPassDays').textContent='ยังไม่มีข้อมูลในรอบนี้';return;}
   content.style.display='';empty.style.display='none';
@@ -5849,12 +5858,29 @@ function executivePeriodLabel(){
 function selectOptions(items,value,allLabel){
   return `<option value="all"${value==='all'?' selected':''}>${allLabel}</option>`+items.map(x=>`<option value="${x.v}"${String(value)===String(x.v)?' selected':''}>${x.t}</option>`).join('');
 }
-function executiveToolbarHtml(){
-  const years=getAvailableYears().map(y=>({v:y,t:`ปี ${y+543}`})); 
-  const months=STATE.year==='all'?[]:getAvailableMonths(STATE.year).map(m=>({v:m,t:MONTH_TH[m]}));
+function executiveReportPeriods(){
+  return [...new Set([
+    ...Object.keys(EMPLOYEE_DAILY_VIEW_REPORTS),
+    ...Object.keys(MONTHLY_OVERVIEW_VIEW_DATA),
+    ...Object.keys(REDEMPTION_SUMMARIES),
+  ])].map(key=>key.split('-').map(Number));
+}
+function executiveReportYears(){
+  return [...new Set([...getAvailableYears(),...executiveReportPeriods().map(([year])=>year)])].sort((a,b)=>b-a);
+}
+function executiveReportMonths(year){
+  const reportMonths=executiveReportPeriods().filter(([reportYear])=>reportYear===+year).map(([,month])=>month);
+  return [...new Set([...getAvailableMonths(year),...reportMonths])].sort((a,b)=>a-b);
+}
+function executiveToolbarHtml(salesRows,redemptionRows){
+  const years=(redemptionRows?executiveReportYears():getAvailableYears()).map(y=>({v:y,t:`ปี ${y+543}`}));
+  const reportMonths=redemptionRows?executiveReportMonths(STATE.year):getAvailableMonths(STATE.year);
+  const months=STATE.year==='all'?[]:reportMonths.map(m=>({v:m,t:MONTH_TH[m]}));
   const brands=DATA.brandMeta.map(b=>({v:b.k,t:`${b.ic} ${b.lb}`}));
-  const empA=[...new Set(RAW.sales.filter(r=>r.employee&&inPeriod(r.y,r.mo)).map(r=>r.employee))].sort().map(n=>({v:n,t:EMP_ALIAS[n]||n}));
-  const empB=[...new Set([...RAW.gp,...RAW.redemption].filter(r=>r.employee&&inPeriod(r.y,r.mo)).map(r=>r.employee))].sort().map(n=>({v:n,t:n}));
+  const empA=[...new Set(salesRows.filter(r=>r.employee&&inPeriod(r.y,r.mo)).map(r=>r.employee))].sort().map(n=>({v:n,t:EMP_ALIAS[n]||n}));
+  const gpNames=RAW.gp.filter(r=>r.employee&&inPeriod(r.y,r.mo)).map(r=>r.employee);
+  const redemptionNames=redemptionRows?redemptionRows.map(r=>r.name):RAW.redemption.filter(r=>r.employee&&inPeriod(r.y,r.mo)).map(r=>r.employee);
+  const empB=[...new Set([...gpNames,...redemptionNames])].sort().map(n=>({v:n,t:n}));
   return `<div class="hub-field"><label>📆 ปี</label><select onchange="setYearFilter(this.value)">${selectOptions(years,STATE.year,'ทุกปี')}</select></div>
   <div class="hub-field"><label>🗓️ เดือน</label><select ${STATE.year==='all'?'disabled':''} onchange="setMonthFilter(this.value)">${selectOptions(months,STATE.month,'ทุกเดือน')}</select></div>
   <div class="hub-field"><label>🏷️ แบรนด์</label><select onchange="setBrandFilter(this.value)">${selectOptions(brands,STATE.brand,'ทุกแบรนด์')}</select></div>
@@ -5862,8 +5888,8 @@ function executiveToolbarHtml(){
   <div class="hub-field"><label>👤 พนักงาน (GP% / แลกซื้อ)</label><select onchange="setEmpBFilter(this.value)">${selectOptions(empB,STATE.empB,'ทุกคน')}</select></div>
   <button class="hub-reset" onclick="clearFilters()">↻ ล้างตัวกรอง</button>`;
 }
-function renderExecutiveToolbar(id){
-  const el=document.getElementById(id);if(el)el.innerHTML=executiveToolbarHtml();
+function renderExecutiveToolbar(id,salesRows=RAW.sales,redemptionRows){
+  const el=document.getElementById(id);if(el)el.innerHTML=executiveToolbarHtml(salesRows,redemptionRows);
 }
 function safePctPart(value,max){return max>0?Math.max(0,Math.min(100,value/max*100)):0}
 function overallPerformanceRows(so,gp,dly,rd){
@@ -5882,12 +5908,40 @@ function lbRow(rank,name,valueLabel,widthPct,gradient,onClick){
   el.innerHTML=`<div class="lb-rk">${rank<3?MED[rank]:rank+1}</div><div class="lb-nm">${name}</div><div class="lb-bw"><div class="lb-bf" style="width:${widthPct}%;background:linear-gradient(90deg,${gradient})"></div></div><div class="lb-rv">${valueLabel}</div>`;
   return el;
 }
+function executiveRedemption(){
+  const periodKey=STATE.year==='all'||STATE.month==='all'?'':`${STATE.year}-${String(STATE.month).padStart(2,'0')}`;
+  const periodLabel=periodKey?(REDEMPTION_SUMMARIES[periodKey]?'ออเดอร์':'ชิ้น'):'รายการ';
+  const totals=new Map();
+  const add=(name,rev,totalUnits)=>{
+    const row=totals.get(name)||{name,rev:0,totalUnits:0};
+    row.rev+=rev;
+    row.totalUnits+=totalUnits;
+    totals.set(name,row);
+  };
+  for(const row of redemptionViewRows()){
+    const key=`${row.reportY}-${String(row.reportMo).padStart(2,'0')}`;
+    if(row.employee&&inPeriod(row.reportY,row.reportMo)&&!REDEMPTION_SUMMARIES[key]){
+      add(row.employee,row.unitPrice*row.units,row.units);
+    }
+  }
+  for(const [key,report] of Object.entries(REDEMPTION_SUMMARIES)){
+    const [year,month]=key.split('-').map(Number);
+    if(inPeriod(year,month))report.admins.forEach(row=>add(row.name,row.revenue,row.orders));
+  }
+  const candidates=[...totals.values()].filter(row=>row.rev>0||row.totalUnits>0);
+  const rows=candidates.filter(row=>STATE.empB==='all'||STATE.empB===row.name).sort((a,b)=>b.rev-a.rev||b.totalUnits-a.totalUnits);
+  return {rows,candidates,top:rows[0]||null,periodLabel};
+}
+function executiveSales(salesRows){
+  return computeSO(salesRows,{minOrders:0,minRevenue:0,sort:'revenue'});
+}
 function renderLeaderboard(){
   renderHeaderStats();
-  renderExecutiveToolbar('leaderboard-toolbar');
-  const leaderboardRange=(String(STATE.year)==='2026'&&String(STATE.month)==='8')?'26/07/2026–25/08/2026':currentDailyReportRange();
+  const salesRows=salesOrdersViewRows(),rd=executiveRedemption();
+  renderExecutiveToolbar('leaderboard-toolbar',salesRows,rd.candidates);
+  const leaderboardRange=(+STATE.year===2026&&+STATE.month===11)?SO_NOVEMBER_REPORT_RANGE:(String(STATE.year)==='2026'&&String(STATE.month)==='8')?'26/07/2026–25/08/2026':currentDailyReportRange();
   document.getElementById('leaderboardReportPeriod').textContent=leaderboardRange?`รอบรายงาน ${leaderboardRange}`:'ข้อมูลรวมตามตัวกรอง';
-  const so=computeSO(),selectedGP=computeGP(),dly=computeDaily(),rd=computeRedemption();
+  const so=executiveSales(salesRows),selectedGP=computeGP();
   let gp=selectedGP,gpPeriodLabel=executivePeriodLabel();
   if(!gp.rows.some(r=>r.avgGP!=null)&&RAW.gp.length){
     const brandKeys=new Set((STATE.brand==='all'?DATA.brandMeta:[brandOf(STATE.brand)]).map(b=>b.k));
@@ -5908,7 +5962,7 @@ function renderLeaderboard(){
   document.getElementById('lb-summary').innerHTML=[
     {l:'ผู้นำยอดขาย',p:executivePeriodLabel(),v:topSales?(EMP_ALIAS[topSales.name]||topSales.name):'—',s:topSales?fmtB(topSales.rev):'ไม่มีข้อมูล'},
     {l:'ผู้นำ GP% เฉลี่ย',p:gpPeriodLabel,v:topGP?topGP.name:'—',s:topGP?fmtPct(topGP.avgGP,1):'ไม่มีข้อมูล'},
-    {l:'ผู้นำสิทธิ์แลกซื้อ',p:executivePeriodLabel(),v:topRedemption?topRedemption.name:'—',s:topRedemption?`${fmtB(topRedemption.rev)} · ${fmtN(topRedemption.totalUnits)} ชิ้น`:'ไม่มีข้อมูล'}
+    {l:'ผู้นำสิทธิ์แลกซื้อ',p:executivePeriodLabel(),v:topRedemption?topRedemption.name:'—',s:topRedemption?`${fmtB(topRedemption.rev)} · ${fmtN(topRedemption.totalUnits)} ${rd.periodLabel}`:'ไม่มีข้อมูล'}
   ].map(x=>`<div class="lb-summary-card"><small>${x.l} · ${x.p}</small><b>${x.v}</b><span>${x.s}</span></div>`).join('');
   // Top Sales
   const es=document.getElementById('lbh-sales');es.innerHTML='';
@@ -5926,7 +5980,7 @@ function renderLeaderboard(){
   const er=document.getElementById('lbh-rd');er.innerHTML='';
   const redemptionRows=rd.rows.filter(s=>s.totalUnits>0||s.rev>0);
   if(!redemptionRows.length) er.innerHTML='<div class="lb-empty">ยังไม่มีข้อมูลสิทธิ์แลกซื้อในช่วงและตัวกรองที่เลือก</div>';
-  redemptionRows.forEach((s,r)=>er.appendChild(lbRow(r,s.name,`${fmtB(s.rev)} · ${fmtN(s.totalUnits)} ชิ้น`,redemptionRows[0]&&redemptionRows[0].rev?s.rev/redemptionRows[0].rev*100:0,'#f43f5e,#f59e0b',()=>setEmpBFilter(STATE.empB===s.name?'all':s.name))));
+  redemptionRows.forEach((s,r)=>er.appendChild(lbRow(r,s.name,`${fmtB(s.rev)} · ${fmtN(s.totalUnits)} ${rd.periodLabel}`,redemptionRows[0]&&redemptionRows[0].rev?s.rev/redemptionRows[0].rev*100:0,'#f43f5e,#f59e0b',()=>setEmpBFilter(STATE.empB===s.name?'all':s.name))));
   // Bottom 10 (ยอดขายต่ำสุด)
   const bottom=[...so.rows].sort((a,b)=>a.rev-b.rev);
   const eb=document.getElementById('lbh-bottom');eb.innerHTML='';
@@ -5942,20 +5996,22 @@ function renderLeaderboard(){
    ══════════════════════════════════════════════════════════════════ */
 function renderDashboard(){
   renderHeaderStats();
-  renderExecutiveToolbar('dashboard-toolbar');
-  const dashboardReportPeriods={'2026-08':'26/07/2026–23/08/2026','2026-07':'26/06/2026–25/07/2026','2026-06':'26/05/2026–25/06/2026','2026-05':'26/04/2026–25/05/2026','2026-04':'26/03/2026–25/04/2026','2026-03':'26/02/2026–25/03/2026','2026-02':'26/01/2026–25/02/2026','2026-01':'26/12/2025–25/01/2026'};
+  const salesRows=salesOrdersViewRows();
+  const rd=executiveRedemption();
+  renderExecutiveToolbar('dashboard-toolbar',salesRows,rd.candidates);
+  const dashboardReportPeriods={'2026-11':SO_NOVEMBER_REPORT_RANGE,'2026-08':'26/07/2026–23/08/2026','2026-07':'26/06/2026–25/07/2026','2026-06':'26/05/2026–25/06/2026','2026-05':'26/04/2026–25/05/2026','2026-04':'26/03/2026–25/04/2026','2026-03':'26/02/2026–25/03/2026','2026-02':'26/01/2026–25/02/2026','2026-01':'26/12/2025–25/01/2026'};
   const dashboardPeriodKey=STATE.year!=='all'&&STATE.month!=='all'?`${STATE.year}-${String(STATE.month).padStart(2,'0')}`:'';
   const dashboardRange=dashboardReportPeriods[dashboardPeriodKey]||'';
   document.getElementById('hubReportPeriod').textContent=dashboardRange?`รอบรายงาน ${dashboardRange}`:'ข้อมูลรวมตามตัวกรอง';
-  const so=computeSO(),gp=computeGP(),dly=computeDaily(),rd=computeRedemption(),m=computeMonthly();
-  const monthlySnapshot=(typeof MONTHLY_FORECAST_DATA!=='undefined'&&MONTHLY_FORECAST_DATA[dashboardPeriodKey])||null;
-  const monthlyTarget=monthlySnapshot?sum(monthlySnapshot.brands.map(b=>b.target)):m.totalMonthTarget;
+  const so=executiveSales(salesRows),gp=computeGP(),m=computeMonthly();
+  const monthlySnapshot=monthlyOverviewReport(dashboardPeriodKey);
+  const monthlyTarget=monthlySnapshot?(monthlySnapshot.summaryTarget??sum(monthlySnapshot.brands.map(b=>b.target))):m.totalMonthTarget;
   const monthlyActual=monthlySnapshot?monthlySnapshot.summaryActual:m.cumulativeActual;
-  const monthlyAchievedPct=monthlyTarget?monthlyActual/monthlyTarget*100:0;
+  const monthlyAchievedPct=monthlySnapshot?.displayPct??(monthlyTarget?monthlyActual/monthlyTarget*100:0);
   const brandRank=monthlySnapshot
-    ? monthlySnapshot.brands.map(x=>({b:brandOf(x.key),pct:x.target?x.actual/x.target*100:0})).sort((a,b)=>b.pct-a.pct)
+    ? monthlySnapshot.brands.map(x=>({b:brandOf(x.key),pct:x.displayPct??(x.target?x.actual/x.target*100:0)})).sort((a,b)=>b.pct-a.pct)
     : brandAchievementRanking();
-  const dailyReport=(typeof EMPLOYEE_DAILY_REPORTS!=='undefined'&&EMPLOYEE_DAILY_REPORTS[dashboardPeriodKey])||null;
+  const dailyReport=employeeDailyReport(dashboardPeriodKey);
   const best=so.sortRev[0],worst=so.sortRev[so.sortRev.length-1];
   const bestBrand=brandRank[0],worstBrand=brandRank[brandRank.length-1];
   const topGP=[...gp.rows].filter(r=>r.avgGP!=null).sort((a,b)=>b.avgGP-a.avgGP)[0]||null;
@@ -5993,7 +6049,7 @@ function renderDashboard(){
   pulse.innerHTML=[
     {c:'#7c3aed',l:'⭐ Top GP% รายพนักงาน',v:topGP?topGP.name:'—',s:topGP?fmtPct(topGP.avgGP,1)+' GP% เฉลี่ย':'ไม่มีข้อมูล'},
     {c:'#10b981',l:'📈 % ปิดสูงสุดรายแบรนด์',v:topClose?topClose[2]:'—',s:topClose?topClose[7]+' · '+monthLabel:'ไม่มีข้อมูลคนทักในเดือนนี้'},
-    {c:'#f43f5e',l:'🎁 Top สิทธิ์แลกซื้อ',v:rd.top?rd.top.name:'—',s:rd.top?fmtB(rd.top.rev)+' · '+fmtN(rd.top.totalUnits)+' ชิ้น':'ไม่มีข้อมูล'},
+    {c:'#f43f5e',l:'🎁 Top สิทธิ์แลกซื้อ',v:rd.top?rd.top.name:'—',s:rd.top?fmtB(rd.top.rev)+' · '+fmtN(rd.top.totalUnits)+' '+rd.periodLabel:'ไม่มีข้อมูล'},
     {c:'#f59e0b',l:'🏆 แบรนด์บรรลุเป้าดีสุด',v:bestBrand?bestBrand.b.lb:'—',s:bestBrand?fmtPct(bestBrand.pct,1)+' ของเป้า':'ไม่มีข้อมูล'}
   ].map(x=>`<div class="pulse-card" style="--pc:${x.c}"><span>${x.l}</span><b>${x.v}</b><small>${x.s}</small></div>`).join('');
 
@@ -6057,7 +6113,7 @@ function renderDashboard(){
     {c:'#0284c7',ic:'💰',t:'Sales & Orders',body:`ยอดขายรวม <b>${fmtB(so.totalRev)}</b><br>${fmtN(so.totalOrd)} ออเดอร์ · เฉลี่ย ${fmtB(so.avgOrderValue)} / ออเดอร์`},
     {c:'#0891b2',ic:'🎯',t:'Daily Target',body:dailyReport?`<b>${fmtN(dailyReport.totalOrders)} ออเดอร์ · ${fmtB(dailyReport.totalSales)}</b><br>ผ่านออเดอร์ ${fmtPct(dailyReport.orderPassPct,2)} · ผ่านยอดขาย ${fmtPct(dailyReport.salesPassPct,2)}`:'ยังไม่มีข้อมูล'},
     {c:'#d97706',ic:'📅',t:'Monthly Overview',body:`บรรลุเป้ารวม <b>${fmtPct(monthlyAchievedPct,2)}</b><br>ยอดจริง ${fmtB(monthlyActual)} · เป้า ${fmtB(monthlyTarget)}`},
-    {c:'#f59e0b',ic:'🎁',t:'Redemption',body:rd.top?`พนักงานอันดับ 1 <b>${rd.top.name}</b><br>${fmtN(rd.top.totalUnits)} ชิ้น · ${fmtB(rd.top.rev)}`:'ยังไม่มีข้อมูล'},
+    {c:'#f59e0b',ic:'🎁',t:'Redemption',body:rd.top?`พนักงานอันดับ 1 <b>${rd.top.name}</b><br>${fmtN(rd.top.totalUnits)} ${rd.periodLabel} · ${fmtB(rd.top.rev)}`:'ยังไม่มีข้อมูล'},
     {c:'#ea580c',ic:'🏷️',t:'Products & Promotions',body:`<b>4 แบรนด์ · 29 โปรโมชั่นหลัก</b><br>สิทธิ์แลกซื้อ 5 รายการ · SKU ส่งเสริม 11 รหัส`},
     {c:'#0f766e',ic:'👤',t:'Accounts & Pages',body:accountRows.length?`<b>${accountNames.length}</b> บัญชี · มีเพจ <span class="good">${accountHave}</span><br>ยังไม่มีเพจ <span class="${accountMissing?'warn':'good'}">${accountMissing}</span>`:'ยังไม่มีข้อมูลบัญชีและเพจ'},
     {c:'#4338ca',ic:'📚',t:'Data Summary',body:`<b>69 เพจ · 8 ช่องทางอื่น</b><br>รวมทั้งหมด 77 ช่องทาง · เจ้าขุน 6 เพจ`},
