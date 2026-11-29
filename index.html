@@ -4776,7 +4776,7 @@ function showPage(id){
     if(selectedYear&&selectedMonth){STATE.year=String(selectedYear);STATE.month=String(selectedMonth);STATE.brand='all';STATE.empA='all';STATE.empB='all';populateYearOptions();populateMonthOptions();refreshChips();}
   }
   if(id==='pg-sales'&&!inited[id]){
-    const latest=RAW.sales.filter(r=>r.employee).sort((a,b)=>b.y-a.y||b.mo-a.mo)[0];
+    const latest=salesOrdersViewRows().filter(r=>r.employee).sort((a,b)=>b.y-a.y||b.mo-a.mo)[0];
     if(latest){STATE.year=String(latest.y);STATE.month=String(latest.mo);STATE.brand='all';STATE.empA='all';refreshChips();}
   }
   if(id==='pg-performance'&&!inited[id]){
@@ -4856,10 +4856,50 @@ function salesOrdersReportRows(){
   return RAW.sales.filter(r=>!(r.y===2026&&r.mo===10)).concat(SO_OCTOBER_REPORT_ROWS);
 }
 
-function computeSO(){
+// November cumulative report for the Sales & Orders page.
+const SO_NOVEMBER_REPORT_ROWS=[
+  ['Nueng','hv',232,120358],
+  ['Amm','hv',236,106354],
+  ['Namfon','hv',199,103211],
+  ['Pay','hv',221,99199],
+  ['Deer','hv',181,85879],
+  ['Tiger','hv',157,79702],
+  ['เนย','hv',85,44465],
+  ['Apple','hv',94,42646],
+  ['Nueng','tl',634,226785],
+  ['Amm','tl',632,232705],
+  ['Namfon','tl',575,222640],
+  ['Pay','tl',455,162533],
+  ['Deer','tl',410,149585],
+  ['Tiger','tl',473,175425],
+  ['เนย','tl',375,145062],
+  ['Apple','tl',275,99504],
+  ['Nueng','wolf',1317,355736],
+  ['Amm','wolf',1224,350002],
+  ['Namfon','wolf',1193,342464],
+  ['Pay','wolf',1091,314442],
+  ['Deer','wolf',985,279021],
+  ['Tiger','wolf',913,256999],
+  ['เนย','wolf',801,231267],
+  ['Apple','wolf',734,200425],
+  ['Nueng','jk',514,193200],
+  ['Amm','jk',595,234650],
+  ['Namfon','jk',588,229950],
+  ['Pay','jk',342,132700],
+  ['Deer','jk',349,131200],
+  ['Tiger','jk',336,125650],
+  ['เนย','jk',492,188250],
+  ['Apple','jk',280,109400]
+].map(([employee,brand,orders,revenue])=>({y:2026,mo:11,d:25,employee,brand,orders,revenue}));
+
+function salesOrdersViewRows(){
+  return salesOrdersReportRows().filter(r=>!(r.y===2026&&r.mo===11)).concat(SO_NOVEMBER_REPORT_ROWS);
+}
+
+function computeSO(sourceRows=salesOrdersReportRows()){
   const brands=STATE.brand==='all'?DATA.brandMeta:[brandOf(STATE.brand)];
   const brandKeys=new Set(brands.map(b=>b.k));
-  const periodNamed=salesOrdersReportRows().filter(r=>r.employee&&brandKeys.has(r.brand)&&inPeriod(r.y,r.mo));
+  const periodNamed=sourceRows.filter(r=>r.employee&&brandKeys.has(r.brand)&&inPeriod(r.y,r.mo));
   // แสดงเฉพาะพนักงานที่มีข้อมูลจริงในปี/เดือน/แบรนด์ที่เลือก
   // เพื่อไม่ให้ชื่อจากเดือนอื่นติดมาเป็นแถวหรือแท่งยอด 0
   const activeStaff=[...new Set(periodNamed.map(r=>r.employee))].sort();
@@ -5205,10 +5245,12 @@ function resetGPFilters(){const latest=performanceGPRows().sort((a,b)=>b.y-a.y||
    SECTION 7 — PAGE: SALES & ORDERS
    ══════════════════════════════════════════════════════════════════ */
 function renderSales(){
-  const so=computeSO();
+  const viewRows=salesOrdersViewRows();
+  const so=computeSO(viewRows);
   renderHeaderStats();
   const yearSel=document.getElementById('soYearFilter'),monthSel=document.getElementById('soMonthFilter'),brandSel=document.getElementById('soBrandFilter'),empSel=document.getElementById('soEmployeeFilter');
   const reportPeriods=[
+    {value:'2026-11',label:'พฤศจิกายน 2569',range:'26/10/2026–25/11/2026'},
     {value:'2026-10',label:'ตุลาคม 2569',range:'26/09/2026–25/10/2026'},
     {value:'2026-09',label:'กันยายน 2569',range:'26/08/2026–25/09/2026'},
     {value:'2026-08',label:'สิงหาคม 2569',range:'26/07/2026–25/08/2026'},
@@ -5232,7 +5274,7 @@ function renderSales(){
   document.getElementById('soHeroTitle').textContent=periodMeta?`💰 Sale & Orders — ผลงานเดือน${periodMeta.label.replace(' 2569','')}`:STATE.year!=='all'?`💰 Sale & Orders — ภาพรวมปี ${Number(STATE.year)+543}`:'💰 Sale & Orders — ภาพรวมทุกปี';
   document.getElementById('soHeroPeriod').textContent=periodMeta?`รอบรายงาน ${periodMeta.range}`:STATE.year!=='all'?`ข้อมูลรวมทุกเดือนของปี ${Number(STATE.year)+543}`:'ข้อมูลรวมทุกช่วงรายงาน';
   brandSel.innerHTML='<option value="all">สินค้าทั้งหมด</option>'+DATA.brandMeta.map(b=>`<option value="${b.k}" ${STATE.brand===b.k?'selected':''}>${b.ic} ${b.lb}</option>`).join('');
-  const employees=[...new Set(salesOrdersReportRows().filter(r=>r.employee&&inPeriod(r.y,r.mo)).map(r=>r.employee))].sort();
+  const employees=[...new Set(viewRows.filter(r=>r.employee&&inPeriod(r.y,r.mo)).map(r=>r.employee))].sort();
   empSel.innerHTML='<option value="all">พนักงานทั้งหมด</option>'+employees.map(n=>`<option value="${n}" ${STATE.empA===n?'selected':''}>${n}</option>`).join('');
   document.getElementById('soOrderFilter').value=String(SO_VIEW.minOrders);
   document.getElementById('soRevenueFilter').value=String(SO_VIEW.minRevenue);
